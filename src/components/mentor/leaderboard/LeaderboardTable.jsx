@@ -1,60 +1,171 @@
-"use client"
+"use client";
 
-const LeaderboardTable = ({ users, active }) => {
-    const sortedUsers = [...users].sort((a, b) => b.xp - a.xp).slice(3)
+import Table from "@/components/ui/Table";
+import Card from "@/components/ui/Card";
+import Badge from "@/components/ui/Badge";
+
+function UserAvatar({ name, image }) {
+  const hasImage = image && image !== "#";
+  if (hasImage) {
     return (
-        <div className="hidden lg:block bg-[#111111] border border-[#2A2A2A] rounded-2xl overflow-hidden">
-            <table className="w-full">
-                <thead>
-                    <tr className="bg-[#1A1A1A]">
-                        <th className="p-5 text-left text-[#F5C518]">Rank</th>
-                        <th className="text-left text-[#F5C518]">{active === 'mentors' ? "Mentors" : "Mentees"}</th>
-                        <th className="text-left text-[#F5C518]">XP</th>
-                        <th className="text-left text-[#F5C518]">Progress</th>
-                        <th className="text-left text-[#F5C518]">Badges</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    {sortedUsers.map((user, index) => {
-                        const progress = Math.round((user.tasksCompleted / user.totalTasks) * 100);
-                        return (
-                            <tr className="border-t border-[#2A2A2A] hover:bg-[#1A1A1A] transition-all" key={user.id}>
-                                <td className="p-5 font-bold text-[#F5C518]">#{index + 4}</td>
-                                <td>
-                                    <div className="flex items-center gap-4">
-                                        <img src={user.image} alt="png" className="w-12 h-12 rounded-full object-cover" />
-                                        <div>
-                                            <h3 className="text-white">{user.name}</h3>
-                                            <p className="text-[#888888] text-sm">{user.role}</p>
-                                        </div>
-                                    </div>
-                                </td>
-                                <td className="text-[#F5C518] font-semibold">{user.xp}</td>
-                                <td className="w-[30%]">
-                                    <div className="pr-5">
-                                        <div className="flex justify-between mb-2">
-                                            <span className="text-white text-sm">{user.tasksCompleted}/{user.totalTasks}</span>
-                                            <span className="text-sm text-[#F5C518]">{progress}%</span>
-                                        </div>
-                                        <div className="h-2 rounded-full bg-[#2A2A2A]">
-                                            <div className="h-2 rounded-full bg-[#F5C518]" style={{ width: `${progress}%` }} />
-                                        </div>
-                                    </div>
-                                </td>
-                                <td>
-                                    <div className="flex flex-wrap gap-2">
-                                        {user.badges?.slice(0, 3).map((badge) => (
-                                            <span key={badge} className="px-2 py-1 rounded-full text-xs bg-[#F5C51820] text-[#F5C518]">{badge}</span>
-                                        ))}
-                                    </div>
-                                </td>
-                            </tr>
-                        )
-                    })}
-                </tbody>
-            </table>
-        </div>
-    )
+      <img
+        src={image}
+        alt={name}
+        className="h-10 w-10 rounded-full object-cover border border-[var(--wd-gray)] shrink-0"
+      />
+    );
+  }
+  return (
+    <div className="h-10 w-10 rounded-full border border-[var(--wd-gray)] bg-[var(--wd-surface)] flex items-center justify-center wd-type-label text-[var(--wd-yellow)] shrink-0">
+      {name?.charAt(0)?.toUpperCase() || "?"}
+    </div>
+  );
 }
+
+const LeaderboardTable = ({ users = [], active }) => {
+  const sortedUsers = [...users]
+    .sort((a, b) => b.xp - a.xp)
+    .slice(3)
+    .map((u, idx) => ({
+      ...u,
+      rank: idx + 4,
+      progress:
+        u.totalTasks > 0
+          ? Math.round((u.tasksCompleted / u.totalTasks) * 100)
+          : 0,
+    }));
+
+  if (sortedUsers.length === 0) return null;
+
+  const columns = [
+    {
+      key: "rank",
+      label: "Rank",
+      render: (row) => (
+        <span className="wd-type-label text-[var(--wd-yellow)] tabular-nums">
+          #{row.rank}
+        </span>
+      ),
+    },
+    {
+      key: "name",
+      label: active === "mentors" ? "Mentor" : "Member",
+      render: (row) => (
+        <div className="flex items-center gap-3">
+          <UserAvatar name={row.name} image={row.image} />
+          <div className="min-w-0">
+            <div className="wd-type-label text-[var(--wd-white)] truncate">
+              {row.name}
+            </div>
+            <div className="wd-type-caption text-[var(--wd-muted)] truncate">
+              {row.role}
+            </div>
+          </div>
+        </div>
+      ),
+    },
+    {
+      key: "progress",
+      label: "Progress",
+      render: (row) => (
+        <div className="min-w-[140px] max-w-[220px] space-y-1.5">
+          <div className="flex justify-between wd-type-caption">
+            <span className="text-[var(--wd-white)] tabular-nums">
+              {row.tasksCompleted}/{row.totalTasks}
+            </span>
+            <span className="text-[var(--wd-yellow)] tabular-nums">
+              {row.progress}%
+            </span>
+          </div>
+          <div className="h-1.5 rounded-full bg-[var(--wd-gray)] overflow-hidden">
+            <div
+              className="h-full rounded-full bg-[var(--wd-yellow)]"
+              style={{ width: `${row.progress}%` }}
+            />
+          </div>
+        </div>
+      ),
+    },
+    {
+      key: "badges",
+      label: "Badges",
+      render: (row) => (
+        <div className="flex flex-wrap gap-1.5">
+          {row.badges?.slice(0, 3).map((badge) => (
+            <Badge key={badge} variant="yellow">
+              {badge}
+            </Badge>
+          ))}
+        </div>
+      ),
+    },
+    {
+      key: "xp",
+      label: "XP",
+      align: "right",
+      render: (row) => (
+        <span className="wd-type-label text-[var(--wd-yellow)] tabular-nums">
+          {row.xp.toLocaleString()}
+        </span>
+      ),
+    },
+  ];
+
+  return (
+    <Table
+      columns={columns}
+      data={sortedUsers}
+      rowKey="id"
+      renderMobileCard={(row) => (
+        <Card className="p-4 space-y-3">
+          <div className="flex items-center gap-3">
+            <span className="wd-type-heading text-[var(--wd-yellow)] tabular-nums min-w-[36px]">
+              #{row.rank}
+            </span>
+            <UserAvatar name={row.name} image={row.image} />
+            <div className="min-w-0 flex-1">
+              <div className="wd-type-label text-[var(--wd-white)] truncate">
+                {row.name}
+              </div>
+              <div className="wd-type-caption text-[var(--wd-muted)] truncate">
+                {row.role}
+              </div>
+            </div>
+            <span className="wd-type-label text-[var(--wd-yellow)] tabular-nums shrink-0">
+              {row.xp.toLocaleString()} XP
+            </span>
+          </div>
+
+          <div className="space-y-1.5">
+            <div className="flex justify-between wd-type-caption">
+              <span className="text-[var(--wd-muted)]">
+                Tasks ({row.tasksCompleted}/{row.totalTasks})
+              </span>
+              <span className="text-[var(--wd-yellow)] tabular-nums">
+                {row.progress}%
+              </span>
+            </div>
+            <div className="h-1.5 rounded-full bg-[var(--wd-gray)] overflow-hidden">
+              <div
+                className="h-full rounded-full bg-[var(--wd-yellow)]"
+                style={{ width: `${row.progress}%` }}
+              />
+            </div>
+          </div>
+
+          {row.badges?.length > 0 && (
+            <div className="flex flex-wrap gap-1.5">
+              {row.badges.slice(0, 3).map((badge) => (
+                <Badge key={badge} variant="yellow">
+                  {badge}
+                </Badge>
+              ))}
+            </div>
+          )}
+        </Card>
+      )}
+    />
+  );
+};
 
 export default LeaderboardTable;

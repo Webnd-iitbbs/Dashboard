@@ -1,8 +1,12 @@
-"use server"
+"use server";
 
-import { getLeaderboard } from "../leaderboard/getLeaderboard"
+import { getCurrentUser } from "@/features/auth/lib/auth";
+import { getLeaderboard } from "../leaderboard/getLeaderboard";
 
 export async function fetchLeaderboard() {
-    const res = await getLeaderboard();
-    return res;
+  const user = await getCurrentUser();
+  if (!user) {
+    throw new Error("Unauthorized");
+  }
+  return getLeaderboard();
 }

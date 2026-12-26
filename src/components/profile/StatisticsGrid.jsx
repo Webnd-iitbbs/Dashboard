@@ -1,11 +1,10 @@
 import StatCard from "./StatisticsCard";
 
 export default function StatsGrid({ stats }) {
-  if (!Array.isArray(stats)) return null;
+  if (!Array.isArray(stats) || stats.length === 0) return null;
 
   return (
-    <div
-      className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 w-full px-4">
+    <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
       {stats.map((stat) => (
         <StatCard
           key={stat.title}

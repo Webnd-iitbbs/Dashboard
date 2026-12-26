@@ -1,48 +1,120 @@
-"use client"
+"use client";
 
-import {LogOut, Settings} from "lucide-react"
-import Link from "next/link"
-import { usePathname } from "next/navigation"
+import { LogOut, Settings } from "lucide-react";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { logoutUser } from "@/features/auth/actions/logout";
+import { cn } from "@/lib/utils";
 
+const ROLE_LABELS = {
+  ADMIN: "Admin",
+  MENTOR: "Mentor",
+  MEMBER: "Member",
+};
 
+const MentorSidebar = ({
+  links = [],
+  position,
+  userName,
+  role,
+  onNavigate,
+}) => {
+  const pathName = usePathname();
+  const roleLabel = ROLE_LABELS[role] || position || "Member";
+  const settingsActive =
+    pathName === "/settings" || pathName.startsWith("/settings/");
 
-const MentorSidebar = ({links, position}) => {
-    const pathName = usePathname();
-    return (
-        <div className="lg:h-screen flex flex-col justify-between">
-            <div>
-                <div className="px-6 py-8 border-b border-[#2A2A2A]">
-                    <h1 className="text-[#F5C518] text-2xl font-bold"> WebnD </h1>
-                    <p className="text-[#888888] text-xs "> {position} Panel</p>
-                </div>
-                <div className="p-4 space-y-2">
-                    {links?.map((item) => {
-                        const Icon = item.icon;
-                        const active = pathName === item.href
-                        return (
-                            <Link key={item.href} href={item.href} className={`flex items-center gap-3 px-4 py-3 rounded-lg transition-all
-                                ${active ? "bg-[#F5C51815] text-[#F5C518] border-l-2 border-[#F5C518]"
-                                    : "text-[#888888] hover:bg-[#F5C51810] hover:text-[#F5C518]"
-                                }`}>
-                                <Icon size={18} />
-                                {item.title}
-                            </Link>
-                        );
-                    })}
-                </div>
-            </div>
-            <div className="p-4 border-t border-[#2A2A2A] flex flex-col gap-4">
-                <Link className="flex items-center gap-3 text-(--wd-muted)" href="/settings">
-                    <Settings size={18} />
-                    Settings
-                </Link>
-                <button className="flex items-center gap-3 text-red-400">
-                    <LogOut size={18} />
-                    Logout
-                </button>
-            </div>
+  return (
+    <div className="flex h-full flex-col justify-between bg-[var(--wd-surface)]">
+      <div className="min-h-0 flex-1 overflow-y-auto wd-scroll">
+        <div className="border-b border-[var(--wd-gray)] px-6 py-6">
+          <Link
+            href="/dashboard"
+            onClick={() => onNavigate?.()}
+            className="inline-block focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--wd-yellow)] rounded-[6px]"
+          >
+            <h1 className="wd-type-heading text-[var(--wd-yellow)]">WebnD</h1>
+          </Link>
+          <p className="mt-0.5 wd-type-caption text-[var(--wd-muted)]">
+            {roleLabel} Panel
+          </p>
         </div>
-    )
-}
+
+        <nav aria-label="Primary navigation" className="p-3 space-y-1">
+          {links?.map((item) => {
+            const Icon = item.icon;
+            const active =
+              pathName === item.href ||
+              (item.href !== "/dashboard" &&
+                pathName.startsWith(`${item.href}/`));
+
+            return (
+              <Link
+                key={item.href}
+                href={item.href}
+                onClick={() => onNavigate?.()}
+                aria-current={active ? "page" : undefined}
+                className={cn(
+                  "flex min-h-[40px] h-10 items-center gap-3 rounded-[6px] px-3 transition-colors duration-150",
+                  "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--wd-yellow)]",
+                  active
+                    ? "bg-[var(--wd-yellow)]/8 text-[var(--wd-yellow)] wd-type-label"
+                    : "text-[var(--wd-muted)] wd-type-body-sm hover:bg-[var(--wd-hover)] hover:text-[var(--wd-white)]"
+                )}
+              >
+                <Icon size={18} className="shrink-0" aria-hidden="true" />
+                <span className="truncate">{item.title}</span>
+              </Link>
+            );
+          })}
+        </nav>
+      </div>
+
+      <div className="border-t border-[var(--wd-gray)] p-3 space-y-1">
+        {(userName || roleLabel) && (
+          <div className="mb-2 flex items-center gap-3 rounded-[6px] border border-[var(--wd-gray)] bg-[var(--wd-charcoal)] px-3 py-2.5">
+            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[var(--wd-yellow)]/10 text-[var(--wd-yellow)] wd-type-label">
+              {(userName || roleLabel).charAt(0).toUpperCase()}
+            </div>
+            <div className="min-w-0">
+              <p className="truncate wd-type-label text-[var(--wd-white)]">
+                {userName || "User"}
+              </p>
+              <p className="wd-type-caption text-[var(--wd-muted)]">
+                {roleLabel}
+              </p>
+            </div>
+          </div>
+        )}
+
+        <Link
+          href="/settings"
+          onClick={() => onNavigate?.()}
+          aria-current={settingsActive ? "page" : undefined}
+          className={cn(
+            "flex min-h-[40px] h-10 items-center gap-3 rounded-[6px] px-3 transition-colors duration-150",
+            "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--wd-yellow)]",
+            settingsActive
+              ? "bg-[var(--wd-yellow)]/8 text-[var(--wd-yellow)] wd-type-label"
+              : "text-[var(--wd-muted)] wd-type-body-sm hover:bg-[var(--wd-hover)] hover:text-[var(--wd-white)]"
+          )}
+        >
+          <Settings size={18} className="shrink-0" aria-hidden="true" />
+          <span>Settings</span>
+        </Link>
+
+        <form action={logoutUser}>
+          <button
+            type="submit"
+            className="flex min-h-[40px] h-10 w-full items-center gap-3 rounded-[6px] px-3 wd-type-body-sm text-[var(--wd-danger)] hover:bg-[var(--wd-danger)]/10 transition-colors duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--wd-yellow)]"
+          >
+            <LogOut size={18} className="shrink-0" aria-hidden="true" />
+            <span>Logout</span>
+          </button>
+        </form>
+      </div>
+    </div>
+  );
+};
 
 export default MentorSidebar;

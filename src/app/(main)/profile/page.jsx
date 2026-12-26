@@ -1,28 +1,45 @@
+import { UserX } from "lucide-react";
 import { requireAuth } from "@/features/auth/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { getLeaderboard } from "@/features/leaderboard/getLeaderboard";
-import ProfileCard from '@/components/profile/ProfileCard.jsx'
-import StatsGrid from '@/components/profile/StatisticsGrid.jsx'
-import MentorCard from '@/components/profile/Mentor.jsx'
-import Leaderboard from '@/components/profile/LeaderBoard.jsx'
-import PendingTasks from '@/components/profile/PendingTask'
-import React from 'react'
+import PageWrapper from "@/components/mentor/layout/PageWrapper";
+import EmptyState from "@/components/ui/EmptyState";
+import ProfileCard from "@/components/profile/ProfileCard.jsx";
+import StatsGrid from "@/components/profile/StatisticsGrid.jsx";
+import MentorCard from "@/components/profile/Mentor.jsx";
+import Leaderboard from "@/components/profile/LeaderBoard.jsx";
+import PendingTasks from "@/components/profile/PendingTask";
 
 const MemberProfilePage = async () => {
   const authUser = await requireAuth();
 
-  // Load the full profile of the user
+  // Load the profile of the user without sensitive fields
   const user = await prisma.user.findUnique({
     where: { id: authUser.id },
-    include: {
+    select: {
+      id: true,
+      name: true,
+      role: true,
+      xp: true,
+      image: true,
       assignedTasks: {
-        include: {
-          task: true,
+        select: {
+          id: true,
+          status: true,
+          task: {
+            select: {
+              id: true,
+              title: true,
+              deadline: true,
+              xpReward: true,
+            },
+          },
         },
       },
       studentLinks: {
         where: { isActive: true },
-        include: {
+        select: {
+          id: true,
           mentor: {
             select: {
               id: true,
@@ -35,36 +52,51 @@ const MemberProfilePage = async () => {
       },
       mentorLinks: {
         where: { isActive: true },
-        include: {
-          student: true,
+        select: {
+          id: true,
+          student: {
+            select: {
+              id: true,
+              name: true,
+            },
+          },
         },
       },
-      createdTasks: true,
-      reviewedSubmissions: true,
-      reviewedContributions: true,
-      contributions: true,
+      createdTasks: {
+        select: { id: true },
+      },
+      reviewedSubmissions: {
+        select: { id: true },
+      },
+      reviewedContributions: {
+        select: { id: true },
+      },
+      contributions: {
+        select: { id: true },
+      },
     },
   });
 
   if (!user) {
     return (
-      <main className="h-screen bg-[#0D0D0D] text-[#F5F5F5] flex items-center justify-center">
-        <p>User profile not found.</p>
-      </main>
+      <PageWrapper title="Profile" subtitle="Account overview">
+        <EmptyState
+          icon={UserX}
+          title="User profile not found"
+          description="We could not locate your profile record."
+        />
+      </PageWrapper>
     );
   }
 
-  // Fetch the leaderboard
   const leaderboardData = await getLeaderboard();
 
-  // Determine rank if user is a MEMBER
   let rankValue = "N/A";
   if (user.role === "MEMBER") {
     const r = leaderboardData.findIndex((u) => u.id === user.id) + 1;
     if (r > 0) rankValue = `#${r}`;
   }
 
-  // Build the statistics based on role
   let stats = [];
   if (user.role === "MEMBER") {
     const completedTasksCount = user.assignedTasks.filter(
@@ -73,7 +105,7 @@ const MemberProfilePage = async () => {
     stats = [
       {
         title: "Total XP",
-        value: user.xp.toString(),
+        value: user.xp.toLocaleString(),
         subtitle: "Earned from completing tasks",
       },
       {
@@ -116,10 +148,17 @@ const MemberProfilePage = async () => {
       },
     ];
   } else if (user.role === "ADMIN") {
-    const membersCount = await prisma.user.count({ where: { role: "MEMBER" } });
-    const mentorsCount = await prisma.user.count({ where: { role: "MENTOR" } });
-    const totalTasksCount = await prisma.task.count();
-    const totalContributionsCount = await prisma.contribution.count();
+    const [
+      membersCount,
+      mentorsCount,
+      totalTasksCount,
+      totalContributionsCount,
+    ] = await Promise.all([
+      prisma.user.count({ where: { role: "MEMBER" } }),
+      prisma.user.count({ where: { role: "MENTOR" } }),
+      prisma.task.count(),
+      prisma.contribution.count(),
+    ]);
 
     stats = [
       {
@@ -145,19 +184,18 @@ const MemberProfilePage = async () => {
     ];
   }
 
-  // Get mentor details if they exist
   const mentor = user.studentLinks?.[0]?.mentor || null;
 
   return (
-    <main className="h-screen bg-[#0D0D0D] text-[#F5F5F5] overflow-y-auto wd-scroll">
-      <ProfileCard user={user} rank={rankValue} />
-      <div className="stats">
+    <PageWrapper title="Profile" subtitle="Your WebnD profile and activity">
+      <div className="space-y-6">
+        <ProfileCard user={user} rank={rankValue} />
         <StatsGrid stats={stats} />
+        {user.role === "MEMBER" && mentor && <MentorCard mentor={mentor} />}
+        <Leaderboard leaderboard={leaderboardData} userId={user.id} />
+        {user.role === "MEMBER" && <PendingTasks tasks={user.assignedTasks} />}
       </div>
-      {user.role === "MEMBER" && mentor && <MentorCard mentor={mentor} />}
-      <Leaderboard leaderboard={leaderboardData} userId={user.id} />
-      {user.role === "MEMBER" && <PendingTasks tasks={user.assignedTasks} />}
-    </main>
+    </PageWrapper>
   );
 };
 

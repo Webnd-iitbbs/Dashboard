@@ -1,149 +1,652 @@
-import {prisma} from '@/lib/prisma'
-import { getSession } from "@/features/auth/lib/session"
+import "server-only";
+import { revalidatePath } from "next/cache";
+import { prisma } from "@/lib/prisma";
+import { getCurrentUser } from "@/features/auth/lib/auth";
+import { formatDateTimeIST, parseIstDateTime } from "@/lib/date";
+
+function revalidateTaskLoopPaths() {
+  revalidatePath("/tasks");
+  revalidatePath("/submissions");
+  revalidatePath("/leaderboard");
+  revalidatePath("/dashboard");
+  revalidatePath("/profile");
+  revalidatePath("/mentees");
+}
+
+function validateIntRange(value, { min, max, label }) {
+  if (
+    value === undefined ||
+    value === null ||
+    (typeof value !== "number" && typeof value !== "string")
+  ) {
+    throw new Error(`${label} is required`);
+  }
+  const str = String(value).trim();
+  if (!/^\d+$/.test(str)) {
+    throw new Error(`${label} must be an integer between ${min} and ${max}`);
+  }
+  const num = Number(str);
+  if (!Number.isInteger(num) || num < min || num > max) {
+    throw new Error(`${label} must be an integer between ${min} and ${max}`);
+  }
+  return num;
+}
 
 export async function createTask(data) {
-    const session = await getSession()
+  const user = await getCurrentUser();
 
-    if (!session?.user) {
-        throw new Error("Unauthorized")
+  if (!user) {
+    throw new Error("Unauthorized");
+  }
+
+  if (user.role !== "MENTOR" && user.role !== "ADMIN") {
+    throw new Error("Access denied");
+  }
+
+  if (!data || typeof data !== "object") {
+    throw new Error("Invalid task payload");
+  }
+
+  const title = typeof data.title === "string" ? data.title.trim() : "";
+  const description =
+    typeof data.description === "string" ? data.description.trim() : "";
+
+  if (!title || title.length > 200) {
+    throw new Error("Valid task title is required (max 200 characters)");
+  }
+
+  if (!description || description.length > 5000) {
+    throw new Error("Valid task description is required (max 5000 characters)");
+  }
+
+  let techStack = null;
+  if (data.techStack !== undefined && data.techStack !== null) {
+    if (typeof data.techStack !== "string") {
+      throw new Error("Invalid tech stack");
     }
+    const trimmedStack = data.techStack.trim();
+    if (trimmedStack.length > 500) {
+      throw new Error("Tech stack is too long");
+    }
+    techStack = trimmedStack || null;
+  }
 
-    const user = await prisma.user.findUnique({
-        where: {
-            id: session.user.id,
+  let referenceUrl = null;
+  if (data.referenceUrl !== undefined && data.referenceUrl !== null) {
+    if (typeof data.referenceUrl !== "string") {
+      throw new Error("Invalid reference URL");
+    }
+    const trimmedUrl = data.referenceUrl.trim();
+    if (trimmedUrl) {
+      let parsedUrl;
+      try {
+        parsedUrl = new URL(trimmedUrl);
+      } catch {
+        throw new Error("Invalid reference URL");
+      }
+      if (parsedUrl.protocol !== "http:" && parsedUrl.protocol !== "https:") {
+        throw new Error("Reference URL must use http or https");
+      }
+      referenceUrl = parsedUrl.toString();
+    }
+  }
+
+  const parsedDeadline = parseIstDateTime(data.deadline);
+  if (!parsedDeadline) {
+    throw new Error("Valid deadline is required");
+  }
+  if (parsedDeadline.getTime() <= Date.now()) {
+    throw new Error("Deadline must be in the future");
+  }
+
+  const xpReward = validateIntRange(data.xpReward, {
+    min: 1,
+    max: 1000,
+    label: "XP reward",
+  });
+
+  if (
+    !Array.isArray(data.assignedStudents) ||
+    data.assignedStudents.length === 0
+  ) {
+    throw new Error("At least one student must be assigned");
+  }
+
+  const rawStudentIds = data.assignedStudents.map((id) => {
+    if (typeof id !== "string" || !id.trim()) {
+      throw new Error("Invalid student ID");
+    }
+    return id.trim();
+  });
+  const studentIds = [...new Set(rawStudentIds)];
+
+  if (user.role === "MENTOR") {
+    const activeLinks = await prisma.mentorStudent.findMany({
+      where: {
+        mentorId: user.id,
+        isActive: true,
+        studentId: { in: studentIds },
+        student: {
+          isActive: true,
+          role: "MEMBER",
         },
-    })
+      },
+      select: { studentId: true },
+    });
 
-    if (!user) {
-        throw new Error("User not found")
+    if (activeLinks.length !== studentIds.length) {
+      throw new Error("You can only assign tasks to your own active mentees");
     }
+  } else {
+    const validStudents = await prisma.user.findMany({
+      where: {
+        id: { in: studentIds },
+        isActive: true,
+        role: "MEMBER",
+      },
+      select: { id: true },
+    });
 
-    if (
-        user.role !== "MENTOR" &&
-        user.role !== "ADMIN"
-    ) {
-        throw new Error("Access denied")
+    if (validStudents.length !== studentIds.length) {
+      throw new Error("One or more assigned students are invalid");
     }
+  }
 
-    const {
+  const task = await prisma.$transaction(async (tx) => {
+    const createdTask = await tx.task.create({
+      data: {
         title,
         description,
         techStack,
         referenceUrl,
-        deadline,
+        deadline: parsedDeadline,
         xpReward,
-        assignedStudents,
-    } = data
+        creatorId: user.id,
+      },
+      select: {
+        id: true,
+        title: true,
+        deadline: true,
+        xpReward: true,
+      },
+    });
 
-    if (!title || !description) {
-        throw new Error("Missing required fields")
-    }
+    await tx.taskAssignment.createMany({
+      data: studentIds.map((studentId) => ({
+        taskId: createdTask.id,
+        studentId,
+      })),
+    });
 
-    if (
-        !assignedStudents ||
-        assignedStudents.length === 0
-    ) {
-        throw new Error(
-            "At least one student must be assigned"
-        )
-    }
+    return createdTask;
+  });
 
-    const task = await prisma.task.create({
-        data: {
-            title,
-            description,
-            techStack,
-            referenceUrl,
-            deadline: new Date(deadline),
-            xpReward,
-            creatorId: user.id,
-        },
-    })
-
-    await prisma.taskAssignment.createMany({
-        data: assignedStudents.map((studentId) => ({
-            taskId: task.id,
-            studentId,
-        })),
-    })
-
-    return task
+  revalidateTaskLoopPaths();
+  return {
+    id: task.id,
+    title: task.title,
+    deadline: task.deadline.toISOString(),
+    xpReward: task.xpReward,
+  };
 }
 
 export async function deleteTask(taskId) {
-    const session = await getSession()
+  const user = await getCurrentUser();
 
-    if (!session?.user) {
-        throw new Error("Unauthorized")
-    }
+  if (!user) {
+    throw new Error("Unauthorized");
+  }
 
-    const user = await prisma.user.findUnique({
-        where: {
-            id: session.user.id,
-        },
-    })
+  if (user.role !== "MENTOR" && user.role !== "ADMIN") {
+    throw new Error("Access denied");
+  }
 
-    if (!user) {
-        throw new Error("User not found")
-    }
+  if (typeof taskId !== "string" || !taskId.trim()) {
+    throw new Error("Invalid task ID");
+  }
+  const cleanTaskId = taskId.trim();
 
-    const task = await prisma.task.findUnique({
-        where: {
-            id: taskId,
-        },
-    })
+  await prisma.$transaction(async (tx) => {
+    const task = await tx.task.findUnique({
+      where: { id: cleanTaskId },
+      select: {
+        id: true,
+        creatorId: true,
+      },
+    });
 
     if (!task) {
-        throw new Error("Task not found")
+      throw new Error("Task not found");
     }
 
-    const isCreator =
-        task.creatorId === user.id
-
-    const isAdmin =
-        user.role === "ADMIN"
-
-    if (!isCreator && !isAdmin) {
-        throw new Error(
-            "You cannot delete this task"
-        )
+    if (task.creatorId !== user.id) {
+      throw new Error("Only the task creator can delete this task");
     }
 
-    await prisma.task.delete({
-        where: {
-            id: taskId,
+    const submissionCount = await tx.taskSubmission.count({
+      where: {
+        assignment: {
+          taskId: cleanTaskId,
         },
-    })
+      },
+    });
 
-    return {
-        success: true,
+    if (submissionCount > 0) {
+      throw new Error("Cannot delete a task that already has submissions");
     }
+
+    await tx.taskAssignment.deleteMany({
+      where: { taskId: cleanTaskId },
+    });
+
+    await tx.task.delete({
+      where: { id: cleanTaskId },
+    });
+  });
+
+  revalidateTaskLoopPaths();
+  return { success: true };
 }
 
-export async function fetchTask(memberId) {
-    if (!memberId) {
-        throw new Error("Member ID is required")
+export async function submitAssignment(data) {
+  const user = await getCurrentUser();
+
+  if (!user) {
+    throw new Error("Unauthorized");
+  }
+
+  if (user.role !== "MEMBER") {
+    throw new Error("Only members can submit tasks");
+  }
+
+  if (!data || typeof data !== "object") {
+    throw new Error("Invalid submission payload");
+  }
+
+  const assignmentId =
+    typeof data.assignmentId === "string" ? data.assignmentId.trim() : "";
+  if (!assignmentId) {
+    throw new Error("Invalid assignment ID");
+  }
+
+  const rawGithub =
+    typeof data.githubUrl === "string" ? data.githubUrl.trim() : "";
+  if (!rawGithub) {
+    throw new Error("GitHub URL is required");
+  }
+
+  let parsedGithub;
+  try {
+    parsedGithub = new URL(rawGithub);
+  } catch {
+    throw new Error("Please enter a valid GitHub URL");
+  }
+  if (
+    parsedGithub.protocol !== "https:" ||
+    (parsedGithub.hostname !== "github.com" &&
+      parsedGithub.hostname !== "www.github.com") ||
+    parsedGithub.pathname.length <= 1
+  ) {
+    throw new Error("GitHub URL must start with https://github.com/...");
+  }
+  const githubUrl = parsedGithub.toString();
+
+  let deployedLink = null;
+  if (data.deployedLink !== undefined && data.deployedLink !== null) {
+    if (typeof data.deployedLink !== "string") {
+      throw new Error("Invalid deployed link");
+    }
+    const rawDeployed = data.deployedLink.trim();
+    if (rawDeployed) {
+      let parsedDeployed;
+      try {
+        parsedDeployed = new URL(rawDeployed);
+      } catch {
+        throw new Error("Please enter a valid deployed URL");
+      }
+      if (parsedDeployed.protocol !== "https:") {
+        throw new Error("Deployed link must use https://");
+      }
+      deployedLink = parsedDeployed.toString();
+    }
+  }
+
+  let message = null;
+  if (data.notes !== undefined && data.notes !== null) {
+    if (typeof data.notes !== "string") {
+      throw new Error("Invalid notes");
+    }
+    const trimmedNotes = data.notes.trim();
+    if (trimmedNotes.length > 5000) {
+      throw new Error("Notes cannot exceed 5000 characters");
+    }
+    message = trimmedNotes || null;
+  }
+
+  await prisma.$transaction(async (tx) => {
+    const assignment = await tx.taskAssignment.findUnique({
+      where: { id: assignmentId },
+      select: {
+        id: true,
+        studentId: true,
+        status: true,
+      },
+    });
+
+    if (!assignment) {
+      throw new Error("Assignment not found");
     }
 
-    const assignments = await prisma.taskAssignment.findMany({
-        where: {
-            studentId: memberId,
+    if (assignment.studentId !== user.id) {
+      throw new Error("You can only submit your own assignments");
+    }
+
+    if (assignment.status !== "PENDING" && assignment.status !== "REJECTED") {
+      throw new Error(
+        "Only pending or rejected assignments can be submitted"
+      );
+    }
+
+    const updated = await tx.taskAssignment.updateMany({
+      where: {
+        id: assignmentId,
+        studentId: user.id,
+        status: { in: ["PENDING", "REJECTED"] },
+      },
+      data: {
+        status: "SUBMITTED",
+        submittedAt: new Date(),
+        reviewedAt: null,
+        completedAt: null,
+      },
+    });
+
+    if (updated.count !== 1) {
+      throw new Error("Assignment was already submitted");
+    }
+
+    await tx.taskSubmission.upsert({
+      where: { assignmentId },
+      create: {
+        assignmentId,
+        githubUrl,
+        deployedLink,
+        message,
+      },
+      update: {
+        githubUrl,
+        deployedLink,
+        message,
+        feedback: null,
+        score: null,
+        reviewedById: null,
+      },
+      select: { id: true },
+    });
+  });
+
+  revalidateTaskLoopPaths();
+  return { success: true };
+}
+
+export async function reviewSubmission(data) {
+  const user = await getCurrentUser();
+
+  if (!user) {
+    throw new Error("Unauthorized");
+  }
+
+  if (user.role !== "MENTOR") {
+    throw new Error("Only mentors can review submissions");
+  }
+
+  if (!data || typeof data !== "object") {
+    throw new Error("Invalid review payload");
+  }
+
+  const assignmentId =
+    typeof data.assignmentId === "string" ? data.assignmentId.trim() : "";
+  if (!assignmentId) {
+    throw new Error("Invalid assignment ID");
+  }
+
+  const decision =
+    typeof data.decision === "string" ? data.decision.trim() : "";
+  if (decision !== "APPROVE" && decision !== "REJECT") {
+    throw new Error("Invalid review decision");
+  }
+
+  let feedback = null;
+  if (data.feedback !== undefined && data.feedback !== null) {
+    if (typeof data.feedback !== "string") {
+      throw new Error("Invalid feedback");
+    }
+    const trimmedFeedback = data.feedback.trim();
+    if (trimmedFeedback.length > 5000) {
+      throw new Error("Feedback cannot exceed 5000 characters");
+    }
+    feedback = trimmedFeedback || null;
+  }
+
+  if (decision === "REJECT" && !feedback) {
+    throw new Error("Feedback is required when rejecting a submission");
+  }
+
+  let score = null;
+  if (
+    data.score !== undefined &&
+    data.score !== null &&
+    String(data.score).trim() !== ""
+  ) {
+    score = validateIntRange(data.score, {
+      min: 0,
+      max: 100,
+      label: "Score",
+    });
+  }
+
+  await prisma.$transaction(async (tx) => {
+    const assignment = await tx.taskAssignment.findUnique({
+      where: { id: assignmentId },
+      select: {
+        id: true,
+        status: true,
+        studentId: true,
+        task: {
+          select: {
+            id: true,
+            creatorId: true,
+            xpReward: true,
+          },
         },
+        student: {
+          select: {
+            id: true,
+            isActive: true,
+            role: true,
+          },
+        },
+        submission: {
+          select: {
+            id: true,
+          },
+        },
+      },
+    });
+
+    if (!assignment || !assignment.submission) {
+      throw new Error("Submission not found");
+    }
+
+    if (assignment.task.creatorId !== user.id) {
+      throw new Error("You can only review submissions for tasks you created");
+    }
+
+    if (!assignment.student.isActive || assignment.student.role !== "MEMBER") {
+      throw new Error("Student account is not an active member");
+    }
+
+    const activeLink = await tx.mentorStudent.findFirst({
+      where: {
+        mentorId: user.id,
+        studentId: assignment.studentId,
+        isActive: true,
+      },
+      select: { id: true },
+    });
+
+    if (!activeLink) {
+      throw new Error(
+        "You can only review submissions from your active mentees"
+      );
+    }
+
+    const now = new Date();
+    const nextStatus = decision === "APPROVE" ? "COMPLETED" : "REJECTED";
+
+    const updated = await tx.taskAssignment.updateMany({
+      where: {
+        id: assignmentId,
+        status: { in: ["SUBMITTED", "UNDER_REVIEW"] },
+      },
+      data: {
+        status: nextStatus,
+        reviewedAt: now,
+        completedAt: decision === "APPROVE" ? now : null,
+      },
+    });
+
+    if (updated.count !== 1) {
+      throw new Error("This submission has already been reviewed");
+    }
+
+    await tx.taskSubmission.update({
+      where: { assignmentId },
+      data: {
+        feedback,
+        score,
+        reviewedById: user.id,
+      },
+      select: { id: true },
+    });
+
+    if (decision === "APPROVE") {
+      await tx.user.update({
+        where: { id: assignment.studentId },
+        data: {
+          xp: {
+            increment: assignment.task.xpReward,
+          },
+        },
+        select: { id: true },
+      });
+    }
+  });
+
+  revalidateTaskLoopPaths();
+  return { success: true };
+}
+
+export async function fetchMemberAssignments(memberId) {
+  if (!memberId) {
+    throw new Error("Member ID is required");
+  }
+
+  const assignments = await prisma.taskAssignment.findMany({
+    where: {
+      studentId: memberId,
+    },
+    select: {
+      id: true,
+      status: true,
+      assignedAt: true,
+      submittedAt: true,
+      reviewedAt: true,
+      completedAt: true,
+      task: {
         select: {
-            taskId: true,
-        },
-    })
-
-    const taskIds = assignments.map((a) => a.taskId)
-
-    return prisma.task.findMany({
-        where: {
-            id: {
-                in: taskIds,
+          id: true,
+          title: true,
+          description: true,
+          techStack: true,
+          referenceUrl: true,
+          deadline: true,
+          createdAt: true,
+          xpReward: true,
+          creator: {
+            select: {
+              id: true,
+              name: true,
             },
+          },
         },
-        orderBy: {
-            deadline: "asc",
+      },
+      submission: {
+        select: {
+          id: true,
+          githubUrl: true,
+          deployedLink: true,
+          message: true,
+          feedback: true,
+          score: true,
         },
-    })
+      },
+    },
+    orderBy: {
+      task: {
+        deadline: "asc",
+      },
+    },
+  });
+
+  const nowMs = Date.now();
+
+  return assignments.map((a) => {
+    const isLate = Boolean(
+      a.submittedAt &&
+        a.task.deadline &&
+        a.submittedAt.getTime() > a.task.deadline.getTime()
+    );
+    const isOverdue =
+      isLate ||
+      (a.status !== "COMPLETED" &&
+        a.status !== "SUBMITTED" &&
+        a.status !== "UNDER_REVIEW" &&
+        a.task.deadline.getTime() < nowMs);
+
+    return {
+      id: a.id,
+      status: a.status,
+      assignedAt: a.assignedAt.toISOString(),
+      submittedAt: a.submittedAt ? a.submittedAt.toISOString() : null,
+      submittedAtLabel: a.submittedAt ? formatDateTimeIST(a.submittedAt) : null,
+      reviewedAtLabel: a.reviewedAt ? formatDateTimeIST(a.reviewedAt) : null,
+      completedAtLabel: a.completedAt ? formatDateTimeIST(a.completedAt) : null,
+      isLate,
+      isOverdue,
+      task: {
+        id: a.task.id,
+        title: a.task.title,
+        description: a.task.description,
+        techStack: a.task.techStack,
+        referenceUrl: a.task.referenceUrl,
+        deadline: a.task.deadline.toISOString(),
+        deadlineLabel: formatDateTimeIST(a.task.deadline),
+        createdAt: a.task.createdAt.toISOString(),
+        createdAtLabel: formatDateTimeIST(a.task.createdAt),
+        xpReward: a.task.xpReward,
+        creatorName: a.task.creator?.name || "Mentor",
+      },
+      submission: a.submission
+        ? {
+            id: a.submission.id,
+            githubUrl: a.submission.githubUrl,
+            deployedLink: a.submission.deployedLink,
+            message: a.submission.message,
+            feedback: a.submission.feedback,
+            score: a.submission.score,
+          }
+        : null,
+    };
+  });
 }

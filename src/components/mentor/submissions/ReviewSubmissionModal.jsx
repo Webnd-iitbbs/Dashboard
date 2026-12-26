@@ -1,48 +1,154 @@
 "use client";
 
-import { X } from "lucide-react";
+import { useState } from "react";
+import { useRouter } from "next/navigation";
+import Modal from "@/components/ui/Modal";
+import Input from "@/components/ui/Input";
+import Textarea from "@/components/ui/Textarea";
+import Button from "@/components/ui/Button";
+import Badge from "@/components/ui/Badge";
+import { reviewSubmissionAction } from "@/features/actions/taskActions";
+import { useToast } from "@/components/ui/Toast";
 
-const ReviewSubmissionModal = ({ open, setOpen ,submission}) => {
-    if (!open) return null;
-    return (
-        <>
-            <div className="fixed inset-0 bg-black/80 z-40 backdrop-blur-sm"  />
-            <div className="fixed top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[95%] max-w-3xl max-h-[90vh] overflow-y-auto bg-[#111111] border border-[#2A2A2A] rounded-2xl p-6 z-50 shadow-[0_0_30px_rgba(245,197,24,0.15)]">
-                <div className="flex justify-between items-center mb-6">
-                    <h2 className="text-2xl font-bold text-[#F5C518]">Review {submission.mentee}'s Submission</h2>
-                    <button onClick={() => setOpen(false)} className="cursor-pointer">
-                        <X className="text-white" />
-                    </button>
-                </div>
-                <div className="space-y-5">
-                    <div>
-                        <label className="text-white mb-2 block">Score (Out of 100)</label>
-                        <input type="number" className="w-full bg-[#1A1A1A] border border-[#2A2A2A] rounded-lg p-3 text-white" />
-                    </div>
-                    <div>
-                        <label className="text-white mb-2 block">XP Awarded</label>
-                        <input type="number" className="w-full bg-[#1A1A1A] border border-[#2A2A2A] rounded-lg p-3 text-white" />
-                    </div>
-                    <div>
-                        <label className="text-white mb-2 block">Assign Badge</label>
-                        <select className="w-full bg-[#111111] border border-[#2A2A2A] rounded-lg p-3 text-white">
-                            <option>None</option>
-                            <option>Design Master</option>
-                            <option>UI Expert</option>
-                            <option>Frontend Wizard</option>
-                            <option>Backend Specialist</option>
-                            <option>Problem Solver</option>
-                        </select>
-                    </div>
-                    <div>
-                        <label className="text-white mb-2 block">Remarks</label>
-                        <textarea rows={5} type="number" className="w-full bg-[#1A1A1A] border border-[#2A2A2A] rounded-lg p-3 text-white" />
-                    </div>
-                    <button className="w-full bg-[#F5C518] text-black font-semibold py-3 rounded-lg">Mark As Reviewed</button>
-                </div>
-            </div>
-        </>
-    )
-}
+const ReviewSubmissionModal = ({ open, setOpen, submission }) => {
+  const router = useRouter();
+  const { toast } = useToast();
+
+  const [score, setScore] = useState(
+    submission?.score !== null && submission?.score !== undefined
+      ? String(submission.score)
+      : ""
+  );
+  const [feedback, setFeedback] = useState(submission?.feedback || "");
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
+
+  if (!submission) return null;
+
+  const canReview =
+    submission.status === "SUBMITTED" || submission.status === "UNDER_REVIEW";
+
+  const handleClose = () => {
+    if (loading) return;
+    setError("");
+    setOpen(false);
+  };
+
+  const handleDecision = async (decision) => {
+    setError("");
+    if (decision === "REJECT" && !feedback.trim()) {
+      setError("Feedback is required when rejecting a submission.");
+      return;
+    }
+
+    setLoading(true);
+    try {
+      await reviewSubmissionAction({
+        assignmentId: submission.assignmentId,
+        decision,
+        feedback,
+        score: score.trim() === "" ? null : Number(score),
+      });
+      toast.success(
+        decision === "APPROVE"
+          ? `Approved submission (+${submission.xpReward} XP awarded)`
+          : "Submission rejected. Mentee can resubmit.",
+        "Review Saved"
+      );
+      setOpen(false);
+      router.refresh();
+    } catch (err) {
+      const msg = err?.message || "Failed to submit review.";
+      setError(msg);
+      toast.error(msg, "Review Error");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  return (
+    <Modal
+      open={open}
+      onClose={handleClose}
+      closeDisabled={loading}
+      title={`Review ${submission.mentee}'s Submission`}
+      description={`${submission.task} · Task Reward: +${submission.xpReward} XP on approval`}
+      maxWidth="max-w-2xl"
+      actions={
+        canReview ? (
+          <>
+            <Button
+              variant="danger"
+              loading={loading}
+              onClick={() => handleDecision("REJECT")}
+            >
+              Reject (Allow Resubmit)
+            </Button>
+            <Button
+              variant="primary"
+              loading={loading}
+              onClick={() => handleDecision("APPROVE")}
+            >
+              Approve (+{submission.xpReward} XP)
+            </Button>
+          </>
+        ) : (
+          <Button variant="secondary" onClick={handleClose}>
+            Close
+          </Button>
+        )
+      }
+    >
+      {error && (
+        <div className="mb-4 rounded-[6px] border border-[var(--wd-danger)]/40 bg-[var(--wd-danger)]/10 p-3 wd-type-body-sm text-[var(--wd-danger)]">
+          {error}
+        </div>
+      )}
+
+      {!canReview ? (
+        <div className="rounded-[8px] border border-[var(--wd-gray)] bg-[var(--wd-surface)] p-4 space-y-2">
+          <Badge status={submission.status} />
+          {typeof submission.score === "number" && (
+            <p className="wd-type-label text-[var(--wd-yellow)]">
+              Score: {submission.score} / 100
+            </p>
+          )}
+          {submission.feedback && (
+            <p className="wd-type-body-sm text-[var(--wd-white)] whitespace-pre-wrap">
+              Feedback: {submission.feedback}
+            </p>
+          )}
+          {submission.reviewedAt && (
+            <p className="wd-type-caption text-[var(--wd-muted)]">
+              Reviewed {submission.reviewedAt}
+            </p>
+          )}
+        </div>
+      ) : (
+        <div className="space-y-4">
+          <Input
+            label="Score (Optional, 0 - 100; does not change XP)"
+            type="number"
+            min={0}
+            max={100}
+            value={score}
+            onChange={(e) => setScore(e.target.value)}
+            disabled={loading}
+            placeholder="e.g. 90"
+          />
+
+          <Textarea
+            label="Feedback (Required when rejecting)"
+            rows={5}
+            value={feedback}
+            onChange={(e) => setFeedback(e.target.value)}
+            disabled={loading}
+            placeholder="Write feedback for the mentee..."
+          />
+        </div>
+      )}
+    </Modal>
+  );
+};
 
 export default ReviewSubmissionModal;

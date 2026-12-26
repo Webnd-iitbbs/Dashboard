@@ -1,18 +1,10 @@
-import { requireAuth } from "@/features/auth/lib/auth";
+import { requireRole } from "@/features/auth/lib/auth";
+import { getMentorSubmissions } from "@/features/mentor/getMentor";
 import MentorSubmissionsPage from "@/views/mentor/MentorSubmissionsPage";
-import { isAdmin, isMentor } from "@/features/auth/lib/permissions";
-import { redirect } from "next/navigation";
 
-export default async function DashboardPage() {
-  const user = await requireAuth();
+export default async function SubmissionsPage() {
+  const user = await requireRole("MENTOR");
+  const submissions = await getMentorSubmissions(user.id);
 
-  if(user.role === "ADMIN"){
-    redirect("/dashboard");
-  }
-  else if(user.role === "MENTOR"){
-    return <MentorSubmissionsPage/>
-  }
-  else{
-    redirect("/dashboard");
-  }
+  return <MentorSubmissionsPage submissions={submissions} />;
 }

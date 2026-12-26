@@ -6,14 +6,35 @@ import { getSession } from "@/features/auth/lib/session";
 import { redirect } from "next/navigation";
 
 export async function loginUser(formData) {
-  const email = formData.get("email");
-  const password = formData.get("password");
+  const rawEmail = formData?.get("email");
+  const password = formData?.get("password");
 
-  const user = await prisma.user.findUnique({
-    where: { email },
+  if (typeof rawEmail !== "string" || typeof password !== "string") {
+    throw new Error("Invalid credentials");
+  }
+
+  const email = rawEmail.trim().toLowerCase();
+
+  if (!email || !password) {
+    throw new Error("Invalid credentials");
+  }
+
+  const user = await prisma.user.findFirst({
+    where: {
+      email: {
+        equals: email,
+        mode: "insensitive",
+      },
+    },
+    select: {
+      id: true,
+      password: true,
+      role: true,
+      isActive: true,
+    },
   });
 
-  if (!user) {
+  if (!user || !user.password || !user.isActive) {
     throw new Error("Invalid credentials");
   }
 
@@ -30,9 +51,7 @@ export async function loginUser(formData) {
 
   session.user = {
     id: user.id,
-    name: user.name,
-    email: user.email,
-    isMentor: user.isMentor,
+    role: user.role,
   };
 
   await session.save();

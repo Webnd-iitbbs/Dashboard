@@ -1,233 +1,305 @@
 "use client";
 
+import { useState } from "react";
+import { useRouter } from "next/navigation";
 import {
   CalendarDays,
   Paperclip,
   Clock3,
   ExternalLink,
-  //   Github,
+  Award,
 } from "lucide-react";
+import Card from "@/components/ui/Card";
+import Badge from "@/components/ui/Badge";
+import Input from "@/components/ui/Input";
+import Textarea from "@/components/ui/Textarea";
+import Button from "@/components/ui/Button";
+import { submitTaskAction } from "@/features/actions/taskActions";
+import { useToast } from "@/components/ui/Toast";
 
-export default function TaskDesc({ task }) {
-  // const task = {
-  //   title: "Member Dashboard Frontend",
-  //   description:
-  //     "Design and implement the Member Dashboard UI using Next.js and Tailwind CSS. The dashboard should be responsive, follow the WebnD theme guidelines, and provide an intuitive experience across desktop and mobile devices.",
+export default function TaskDesc({ assignment }) {
+  const router = useRouter();
+  const { toast } = useToast();
+  const { task, submission, status } = assignment;
 
-  //   techStack: ["React", "Next.js", "Tailwind CSS"],
+  const [githubUrl, setGithubUrl] = useState(submission?.githubUrl || "");
+  const [deployedLink, setDeployedLink] = useState(
+    submission?.deployedLink || ""
+  );
+  const [notes, setNotes] = useState(submission?.message || "");
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
 
-  //   deadline: "15 June 2026",
+  const canSubmit = status === "PENDING" || status === "REJECTED";
+  const isOverdue = Boolean(assignment.isOverdue);
 
-  //   createdAt: "10 June 2026",
+  const techItems = task.techStack
+    ? task.techStack
+        .split(/[,\n]+/)
+        .map((t) => t.trim())
+        .filter(Boolean)
+    : [];
 
-  //   attachments: [
-  //     {
-  //       name: "Dashboard Requirements.pdf",
-  //       url: "#",
-  //     },
-  //     {
-  //       name: "Design References.zip",
-  //       url: "#",
-  //     },
-  //   ],
-  // };
-  console.log(task);
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    setError("");
+    setLoading(true);
+    try {
+      await submitTaskAction({
+        assignmentId: assignment.id,
+        githubUrl,
+        deployedLink,
+        notes,
+      });
+      toast.success("Task submitted for review!", "Submitted");
+      router.refresh();
+    } catch (err) {
+      const msg = err?.message || "Failed to submit task.";
+      setError(msg);
+      toast.error(msg, "Submission Error");
+    } finally {
+      setLoading(false);
+    }
+  };
 
   return (
-    <section className="flex w-full h-full flex-col overflow-hidden rounded-2xl border border-[#2A2A2A] bg-[#111111]">
+    <Card className="p-0 overflow-hidden">
       {/* Header */}
-      <div className="border-b border-[#2A2A2A] p-6">
+      <div className="border-b border-[var(--wd-gray)] p-6">
         <div className="flex flex-wrap items-start justify-between gap-4">
-          <div>
-            <h1 className="text-xl font-semibold text-[#F5F5F5]">
+          <div className="min-w-0">
+            <h2 className="wd-type-heading text-[var(--wd-white)]">
               {task.title}
-            </h1>
-
-            <p className="mt-2 text-sm text-[#888888]">
-              Assigned by Mentor
+            </h2>
+            <p className="mt-1 wd-type-body-sm text-[var(--wd-muted)]">
+              Assigned by {task.creatorName}
             </p>
           </div>
 
-          <span className="rounded-full border border-[#F5C518]/30 bg-[#F5C518]/10 px-3 py-1 text-xs font-medium text-[#F5C518]">
-            Pending
-          </span>
-        </div>
-
-        {/* Meta */}
-        <div className="mt-5 flex flex-wrap gap-4">
-          <div className="flex items-center gap-2 text-sm text-[#888888]">
-            <CalendarDays size={16} />
-            {task.deadline ? new Date(task.deadline).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" }) : ""}
-          </div>
-
-          <div className="flex items-center gap-2 text-sm text-[#888888]">
-            <Clock3 size={16} />
-            Assigned {task.createdAt ? new Date(task.createdAt).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" }) : ""}
+          <div className="flex flex-wrap items-center gap-2">
+            <Badge variant="yellow">
+              <Award size={13} className="mr-1" aria-hidden="true" />+
+              {task.xpReward} XP
+            </Badge>
+            {isOverdue && <Badge variant="overdue">Overdue</Badge>}
+            <Badge status={status} />
           </div>
         </div>
 
-        {/* Stack */}
-        <div className="mt-4 flex flex-wrap gap-2">
-          {task.techStack?.trim().split(",").map((tech) => (
-            <span
-              key={tech}
-              className="rounded-full border border-[#F5C518]/30 bg-[#F5C518]/10 px-3 py-1 text-xs text-[#F5C518]"
-            >
-              {tech}
-            </span>
-          ))}
+        <div className="mt-4 flex flex-wrap gap-4 wd-type-body-sm text-[var(--wd-muted)]">
+          <div className="flex items-center gap-2">
+            <CalendarDays size={16} aria-hidden="true" />
+            <span>Deadline: {task.deadlineLabel}</span>
+          </div>
+          <div className="flex items-center gap-2">
+            <Clock3 size={16} aria-hidden="true" />
+            <span>Created {task.createdAtLabel}</span>
+          </div>
         </div>
+
+        {techItems.length > 0 && (
+          <div className="mt-4 flex flex-wrap gap-2">
+            {techItems.map((tech) => (
+              <span
+                key={tech}
+                className="rounded-[4px] border border-[var(--wd-gray)] bg-[var(--wd-surface)] px-2.5 py-0.5 wd-type-caption text-[var(--wd-muted)]"
+              >
+                {tech}
+              </span>
+            ))}
+          </div>
+        )}
       </div>
 
-      {/* Content */}
-      <div className="flex-1 overflow-y-auto p-6 wd-scroll">
-        {/* Problem Statement */}
+      {/* Body */}
+      <div className="p-6 space-y-6">
         <div>
-          <h2 className="mb-3 text-sm font-semibold uppercase tracking-wider text-[#F5C518]">
+          <h3 className="mb-2 wd-type-eyebrow text-[var(--wd-muted)]">
             Problem Statement
-          </h2>
-
-          <div className="rounded-xl border border-[#2A2A2A] bg-[#0D0D0D] p-4">
-            <p className="leading-relaxed text-[#D8D8D8]">
+          </h3>
+          <div className="rounded-[6px] border border-[var(--wd-gray)] bg-[var(--wd-surface)] p-4">
+            <p className="wd-type-body-sm text-[var(--wd-white)] whitespace-pre-wrap">
               {task.description}
             </p>
           </div>
         </div>
 
-        {/* Attachments */}
-        <div className="mt-8">
-          <h2 className="mb-3 text-sm font-semibold uppercase tracking-wider text-[#F5C518]">
-            Reference Files
-          </h2>
-
-          <div className="space-y-3">
-            {task.referenceUrl && (
-              <a
-                href={task.referenceUrl}
-                target="_blank"
-                rel="noreferrer"
-                className="
-                  flex items-center justify-between
-                  rounded-xl
-                  border border-[#2A2A2A]
-                  bg-[#0D0D0D]
-                  px-4 py-3
-                  transition-all
-                  hover:border-[#F5C518]/30
-                "
-              >
-                <div className="flex items-center gap-3">
-                  <Paperclip
-                    size={16}
-                    className="text-[#F5C518]"
-                  />
-
-                  <span className="text-sm text-[#F5F5F5]">
-                    Reference Link
-                  </span>
-                </div>
-
-                <ExternalLink
-                  size={15}
-                  className="text-[#888888]"
+        {task.referenceUrl && (
+          <div>
+            <h3 className="mb-2 wd-type-eyebrow text-[var(--wd-muted)]">
+              Reference Link
+            </h3>
+            <a
+              href={task.referenceUrl}
+              target="_blank"
+              rel="noreferrer"
+              className="flex items-center justify-between rounded-[6px] border border-[var(--wd-gray)] bg-[var(--wd-surface)] px-4 py-3 wd-type-body-sm text-[var(--wd-white)] hover:border-[var(--wd-yellow)]/40 transition-colors duration-150"
+            >
+              <span className="flex items-center gap-2.5 truncate">
+                <Paperclip
+                  size={16}
+                  className="shrink-0 text-[var(--wd-yellow)]"
+                  aria-hidden="true"
                 />
-              </a>
-            )}
-            {task.attachments?.map((file) => (
-              <a
-                key={file.name}
-                href={file.url}
-                className="
-                  flex items-center justify-between
-                  rounded-xl
-                  border border-[#2A2A2A]
-                  bg-[#0D0D0D]
-                  px-4 py-3
-                  transition-all
-                  hover:border-[#F5C518]/30
-                "
-              >
-                <div className="flex items-center gap-3">
-                  <Paperclip
-                    size={16}
-                    className="text-[#F5C518]"
-                  />
-
-                  <span className="text-sm text-[#F5F5F5]">
-                    {file.name}
-                  </span>
-                </div>
-
-                <ExternalLink
-                  size={15}
-                  className="text-[#888888]"
-                />
-              </a>
-            ))}
-          </div>
-        </div>
-
-        {/* Submission */}
-        <div className="mt-8">
-          <h2 className="mb-3 text-sm font-semibold uppercase tracking-wider text-[#F5C518]">
-            Submission
-          </h2>
-
-          <div className="rounded-xl border border-[#2A2A2A] bg-[#0D0D0D] p-4">
-            <label className="mb-2 block text-sm text-[#888888]">
-              Github Repository
-            </label>
-
-            <div className="flex items-center gap-2 rounded-lg border border-[#2A2A2A] bg-[#111111] px-3">
-              {/* <Github
-                size={16}
-                className="text-[#888888]"
-              /> */}
-
-              <input
-                type="text"
-                placeholder="https://github.com/..."
-                className="
-                  h-11
-                  w-full
-                  bg-transparent
-                  text-sm
-                  text-[#F5F5F5]
-                  outline-none
-                "
+                <span className="truncate">{task.referenceUrl}</span>
+              </span>
+              <ExternalLink
+                size={15}
+                className="shrink-0 text-[var(--wd-muted)]"
+                aria-hidden="true"
               />
-            </div>
+            </a>
+          </div>
+        )}
 
-            <label className="mt-5 mb-2 block text-sm text-[#888888]">
-              Notes
-            </label>
-
-            <textarea
-              rows={5}
-              placeholder="Anything you'd like your mentor to know..."
-              className="w-full rounded-lg border border-[#2A2A2A] bg-[#111111] p-3 text-sm text-[#F5F5F5] outline-none resize-none"
-            />
-
-            <div className="mt-5 flex justify-end">
-              <button
-                className="
-                  rounded-xl
-                  bg-[#F5C518]
-                  px-5
-                  py-3
-                  text-sm
-                  font-medium
-                  text-black
-                  transition-all
-                  hover:scale-[1.02]
-                "
-              >
-                Submit Task
-              </button>
+        {(submission?.feedback || typeof submission?.score === "number") && (
+          <div>
+            <h3 className="mb-2 wd-type-eyebrow text-[var(--wd-muted)]">
+              Mentor Feedback
+            </h3>
+            <div
+              className={`rounded-[6px] border p-4 ${
+                status === "REJECTED"
+                  ? "border-[var(--wd-danger)]/40 bg-[var(--wd-danger)]/5"
+                  : "border-[var(--wd-success)]/40 bg-[var(--wd-success)]/5"
+              }`}
+            >
+              {typeof submission.score === "number" && (
+                <p className="mb-1 wd-type-label text-[var(--wd-yellow)]">
+                  Score: {submission.score} / 100
+                </p>
+              )}
+              {submission.feedback && (
+                <p className="wd-type-body-sm text-[var(--wd-white)] whitespace-pre-wrap">
+                  {submission.feedback}
+                </p>
+              )}
+              {assignment.reviewedAtLabel && (
+                <p className="mt-2 wd-type-caption text-[var(--wd-muted)]">
+                  Reviewed {assignment.reviewedAtLabel}
+                </p>
+              )}
             </div>
           </div>
+        )}
+
+        <div>
+          <h3 className="mb-3 wd-type-eyebrow text-[var(--wd-muted)]">
+            Submission
+          </h3>
+
+          {canSubmit ? (
+            <form
+              onSubmit={handleSubmit}
+              className="rounded-[8px] border border-[var(--wd-gray)] bg-[var(--wd-surface)] p-4 space-y-4"
+            >
+              {error && (
+                <div className="rounded-[6px] border border-[var(--wd-danger)]/40 bg-[var(--wd-danger)]/10 p-3 wd-type-body-sm text-[var(--wd-danger)]">
+                  {error}
+                </div>
+              )}
+
+              <Input
+                label="GitHub Repository URL"
+                name="githubUrl"
+                type="url"
+                required
+                disabled={loading}
+                value={githubUrl}
+                onChange={(e) => setGithubUrl(e.target.value)}
+                placeholder="https://github.com/username/repo"
+              />
+
+              <Input
+                label="Deployed Link (Optional)"
+                name="deployedLink"
+                type="url"
+                disabled={loading}
+                value={deployedLink}
+                onChange={(e) => setDeployedLink(e.target.value)}
+                placeholder="https://your-app.vercel.app"
+              />
+
+              <Textarea
+                label="Notes"
+                name="notes"
+                rows={4}
+                disabled={loading}
+                value={notes}
+                onChange={(e) => setNotes(e.target.value)}
+                placeholder="Anything you'd like your mentor to know..."
+              />
+
+              <div className="flex justify-end pt-1">
+                <Button type="submit" variant="primary" loading={loading}>
+                  {loading
+                    ? "Submitting..."
+                    : status === "REJECTED"
+                      ? "Resubmit Task"
+                      : "Submit Task"}
+                </Button>
+              </div>
+            </form>
+          ) : (
+            <div className="rounded-[8px] border border-[var(--wd-gray)] bg-[var(--wd-surface)] p-4 space-y-3">
+              {assignment.submittedAtLabel && (
+                <p className="wd-type-caption text-[var(--wd-muted)]">
+                  Submitted {assignment.submittedAtLabel}
+                  {assignment.isLate ? " (Late)" : ""}
+                </p>
+              )}
+
+              {submission?.githubUrl && (
+                <a
+                  href={submission.githubUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="flex items-center justify-between rounded-[6px] border border-[var(--wd-gray)] bg-[var(--wd-charcoal)] px-4 py-2.5 wd-type-body-sm text-[var(--wd-white)] hover:border-[var(--wd-yellow)]/40 transition-colors duration-150"
+                >
+                  <span className="truncate font-mono text-xs">
+                    {submission.githubUrl}
+                  </span>
+                  <ExternalLink
+                    size={14}
+                    className="shrink-0 text-[var(--wd-yellow)]"
+                    aria-hidden="true"
+                  />
+                </a>
+              )}
+
+              {submission?.deployedLink && (
+                <a
+                  href={submission.deployedLink}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="flex items-center justify-between rounded-[6px] border border-[var(--wd-gray)] bg-[var(--wd-charcoal)] px-4 py-2.5 wd-type-body-sm text-[var(--wd-white)] hover:border-[var(--wd-yellow)]/40 transition-colors duration-150"
+                >
+                  <span className="truncate font-mono text-xs">
+                    {submission.deployedLink}
+                  </span>
+                  <ExternalLink
+                    size={14}
+                    className="shrink-0 text-[var(--wd-yellow)]"
+                    aria-hidden="true"
+                  />
+                </a>
+              )}
+
+              {submission?.message && (
+                <p className="wd-type-body-sm text-[var(--wd-white)] whitespace-pre-wrap">
+                  {submission.message}
+                </p>
+              )}
+
+              <p className="wd-type-caption text-[var(--wd-muted)]">
+                {status === "COMPLETED"
+                  ? `Completed${assignment.completedAtLabel ? ` on ${assignment.completedAtLabel}` : ""}.`
+                  : "Awaiting mentor review."}
+              </p>
+            </div>
+          )}
         </div>
       </div>
-    </section>
+    </Card>
   );
 }

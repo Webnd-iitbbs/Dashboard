@@ -19,12 +19,14 @@ export default async function DashboardPage() {
   where: {
     id: user.id,
   },
-  include: {
+  select: {
+    id: true,
     studentLinks: {
       where: {
         isActive: true,
       },
-      include: {
+      select: {
+        id: true,
         mentor: {
           select: {
             id: true,
@@ -36,13 +38,32 @@ export default async function DashboardPage() {
     },
 
     assignedTasks: {
-      include: {
-        task: true,
-        submission: true,
+      select: {
+        id: true,
+        status: true,
+        task: {
+          select: {
+            id: true,
+            title: true,
+            deadline: true,
+            xpReward: true,
+          },
+        },
+        submission: {
+          select: {
+            id: true,
+          },
+        },
       },
     },
   },
 })
-    return <MemberDashboardPage user={user} data={member}/>
+    const safeUser = {
+      id: user.id,
+      name: user.name,
+      role: user.role,
+      xp: user.xp,
+    };
+    return <MemberDashboardPage user={safeUser} data={member}/>
   }
 }

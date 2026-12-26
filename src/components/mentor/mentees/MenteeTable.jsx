@@ -1,49 +1,138 @@
-import { Eye } from "lucide-react"
-import { FaGithub } from "react-icons/fa"
+"use client";
 
-const MenteeTable = ({ mentees }) => {
+import { Eye, Users } from "lucide-react";
+import { FaGithub } from "react-icons/fa";
+import Table from "@/components/ui/Table";
+import Button from "@/components/ui/Button";
+import EmptyState from "@/components/ui/EmptyState";
+import MenteeCard from "@/components/mentor/mentees/MenteeCard";
+
+function MenteeAvatar({ name, image }) {
+  const hasImage = image && image !== "#";
+  if (hasImage) {
     return (
-        <div className="hidden lg:block bg-[#111111] border border-[#2A2A2A] rounded-xl overflow-hidden">
-            <table className="w-full">
-                <thead>
-                    <tr className="bg-[#1A1A1A] text-[#F5C518]">
-                        <th className="p-4 text-left">Mentee</th>
-                        <th className="text-left">Github</th>
-                        <th className="text-left">Phone</th>
-                        <th className="text-left">XP</th>
-                        <th className="text-left">Badges</th>
-                        <th className="text-left">Action</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    {mentees.map((mentee) => (
-                        <tr key={mentee.id} className="border-t border=[#2A2A2A]">
-                            <td className="p-4">
-                                <div className="flex items-center gap-3">
-                                    <img src={mentee.image} className="w-10 h-10 rounded-full" />
-                                    <div>
-                                        <p className="text-white">{mentee.name}</p>
-                                        <p className="text-[#888888] text-xs">{mentee.domain}</p>
-                                    </div>
-                                </div>
-                            </td>
-                            <td>
-                                <a href={mentee.github} className="text-[#F5C518]"><FaGithub size={18} /></a>
-                            </td>
-                            <td className="text-white">{mentee.phone}</td>
-                            <td className="text-[#F5C518]">{mentee.xp}</td>
-                            <td className="text-white">{mentee.badges}</td>
-                            <td>
-                                <button className="bg-[#F5C518] text-black px-4 py-2 rounded-lg">
-                                    <Eye size={16} />
-                                </button>
-                            </td>
-                        </tr>
-                    ))}
-                </tbody>
-            </table>
-        </div>
-    )
+      <img
+        src={image}
+        alt={name}
+        className="h-10 w-10 rounded-full object-cover border border-[var(--wd-gray)] shrink-0"
+      />
+    );
+  }
+  return (
+    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-[var(--wd-gray)] bg-[var(--wd-surface)] wd-type-label text-[var(--wd-yellow)]">
+      {name?.charAt(0)?.toUpperCase() || "?"}
+    </div>
+  );
 }
+
+const MenteeTable = ({ mentees = [], onClearSearch, hasSearch = false }) => {
+  const columns = [
+    {
+      key: "name",
+      label: "Mentee",
+      render: (mentee) => (
+        <div className="flex items-center gap-3">
+          <MenteeAvatar name={mentee.name} image={mentee.image} />
+          <div className="min-w-0">
+            <p className="wd-type-label text-[var(--wd-white)] truncate">
+              {mentee.name}
+            </p>
+            <p className="wd-type-caption text-[var(--wd-muted)] truncate">
+              {mentee.domain}
+            </p>
+          </div>
+        </div>
+      ),
+    },
+    {
+      key: "github",
+      label: "GitHub",
+      render: (mentee) => (
+        <a
+          href={mentee.github}
+          target="_blank"
+          rel="noreferrer"
+          aria-label={`${mentee.name} GitHub`}
+          className="inline-flex items-center text-[var(--wd-yellow)] hover:text-[var(--wd-yellow-dark)] transition-colors duration-150"
+        >
+          <FaGithub size={18} aria-hidden="true" />
+        </a>
+      ),
+    },
+    {
+      key: "phone",
+      label: "Phone",
+      render: (mentee) => (
+        <span className="text-[var(--wd-white)] tabular-nums">
+          {mentee.phone}
+        </span>
+      ),
+    },
+    {
+      key: "xp",
+      label: "XP",
+      align: "right",
+      render: (mentee) => (
+        <span className="wd-type-label text-[var(--wd-yellow)] tabular-nums">
+          {mentee.xp.toLocaleString()}
+        </span>
+      ),
+    },
+    {
+      key: "badges",
+      label: "Badges",
+      align: "right",
+      render: (mentee) => (
+        <span className="text-[var(--wd-white)] tabular-nums">
+          {mentee.badges}
+        </span>
+      ),
+    },
+    {
+      key: "action",
+      label: "Action",
+      render: () => (
+        <Button
+          variant="ghost"
+          aria-label="View mentee"
+          disabled
+          title="Mentee profile detail page is not available yet"
+        >
+          <Eye size={16} aria-hidden="true" />
+          View
+        </Button>
+      ),
+    },
+  ];
+
+  return (
+    <Table
+      columns={columns}
+      data={mentees}
+      rowKey="id"
+      renderMobileCard={(mentee) => <MenteeCard mentee={mentee} />}
+      emptyState={
+        <EmptyState
+          icon={Users}
+          title="No mentees found"
+          description={
+            hasSearch
+              ? "No mentees match your search query."
+              : "No mentees are assigned yet."
+          }
+          action={
+            hasSearch && onClearSearch
+              ? {
+                  label: "Clear search",
+                  variant: "secondary",
+                  onClick: onClearSearch,
+                }
+              : undefined
+          }
+        />
+      }
+    />
+  );
+};
 
 export default MenteeTable;

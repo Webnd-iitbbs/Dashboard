@@ -1,44 +1,114 @@
-const SubmissionsTable = ({ submissions, onReview, setSelectedSubmission, setViewOpen }) => {
-    return (
-        <div className="hidden lg:block bg-[#111111] border border-[#2A2A2A] rounded-xl overflow-hidden">
-            <table className="w-full">
-                <thead>
-                    <tr className="bg-[#1A1A1A] text-[#F5C518]">
-                        <th className="p-4 text-left">Mentee</th>
-                        <th className=" text-left">Task</th>
-                        <th className="text-left">Submitted At</th>
-                        <th className=" text-left">Deadline</th>
-                        <th className=" text-left">Status</th>
-                        <th className=" text-left">Action</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    {submissions.map((item) => (
-                        <tr key={item.id} className="border-t border-[#2A2A2A]">
-                            <td className="p-4 text-white">{item.mentee}</td>
-                            <td className="text-white">{item.task}</td>
-                            <td className="text-[#888888]">{item.submittedAt}</td>
-                            <td className="text-[#888888]">{item.deadline}</td>
-                            <td>
-                                <span className={`px-3 py-1 rounded-full text-xs ${item.overdue ? "bg-red-500/20 text-red-400" : "bg-[#F5C51815] text-[#F5C518]"}`}>
-                                    {item.overdue ? "Overdue" : "On Time"}
-                                </span>
-                            </td>
-                            <td>
-                                <div className="flex gap-2">
-                                    <button onClick={() => {
-                                        setSelectedSubmission(item)
-                                        setViewOpen(true)
-                                    }} className="px-4 py-2 rounded-lg border border-[#F5C518] text-[#F5C518]">View</button>
-                                    <button onClick={onReview} className="bg-[#F5C518] text-black px-4 py-2 rounded-lg">Review</button>
-                                </div>
-                            </td>
-                        </tr>
-                    ))}
-                </tbody>
-            </table>
+"use client";
+
+import { FileCheck } from "lucide-react";
+import Table from "@/components/ui/Table";
+import Card from "@/components/ui/Card";
+import Badge from "@/components/ui/Badge";
+import Button from "@/components/ui/Button";
+import EmptyState from "@/components/ui/EmptyState";
+
+const SubmissionsTable = ({ submissions = [], onView, onReview }) => {
+  const columns = [
+    {
+      key: "mentee",
+      label: "Mentee",
+      render: (item) => (
+        <span className="wd-type-label text-[var(--wd-white)]">
+          {item.mentee}
+        </span>
+      ),
+    },
+    {
+      key: "task",
+      label: "Task",
+      render: (item) => (
+        <span className="text-[var(--wd-white)]">{item.task}</span>
+      ),
+    },
+    {
+      key: "submittedAt",
+      label: "Submitted At",
+      render: (item) => (
+        <span className="text-[var(--wd-muted)]">{item.submittedAt}</span>
+      ),
+    },
+    {
+      key: "deadline",
+      label: "Deadline",
+      render: (item) => (
+        <span className="text-[var(--wd-muted)]">{item.deadline}</span>
+      ),
+    },
+    {
+      key: "status",
+      label: "Status",
+      render: (item) => (
+        <div className="flex flex-wrap items-center gap-1.5">
+          <Badge variant={item.overdue ? "overdue" : "yellow"}>
+            {item.overdue ? "Overdue" : "On Time"}
+          </Badge>
+          <Badge status={item.status} />
         </div>
-    )
-}
+      ),
+    },
+    {
+      key: "action",
+      label: "Action",
+      render: (item) => (
+        <div className="flex flex-wrap gap-2">
+          <Button variant="secondary" onClick={() => onView?.(item)}>
+            View
+          </Button>
+          <Button variant="primary" onClick={() => onReview?.(item)}>
+            Review
+          </Button>
+        </div>
+      ),
+    },
+  ];
+
+  return (
+    <Table
+      columns={columns}
+      data={submissions}
+      rowKey="id"
+      emptyState={
+        <EmptyState
+          icon={FileCheck}
+          title="No submissions yet"
+          description="Submissions from your active mentees will appear here for review."
+        />
+      }
+      renderMobileCard={(item) => (
+        <Card className="p-4 space-y-3">
+          <div>
+            <h3 className="wd-type-label text-[var(--wd-white)]">
+              {item.task}
+            </h3>
+            <p className="mt-0.5 wd-type-caption text-[var(--wd-muted)]">
+              {item.mentee} · Submitted {item.submittedAt}
+            </p>
+          </div>
+
+          <div className="flex flex-wrap gap-1.5">
+            <Badge variant={item.overdue ? "overdue" : "yellow"}>
+              {item.overdue ? "Overdue" : "On Time"}
+            </Badge>
+            <Badge status={item.status} />
+          </div>
+
+          <div className="grid grid-cols-2 gap-2 pt-1">
+            <Button variant="secondary" onClick={() => onView?.(item)}>
+              View
+            </Button>
+            <Button variant="primary" onClick={() => onReview?.(item)}>
+              Review
+            </Button>
+          </div>
+        </Card>
+      )}
+    />
+  );
+};
 
 export default SubmissionsTable;

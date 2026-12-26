@@ -15,7 +15,7 @@ export default function NewsRail({
   const [paused, setPaused] = useState(false);
 
   useEffect(() => {
-    if (paused) return;
+    if (paused || items.length <= 1) return;
 
     const interval = setInterval(() => {
       setIndex((prev) => (prev + 1) % items.length);
@@ -24,52 +24,34 @@ export default function NewsRail({
     return () => clearInterval(interval);
   }, [paused, items.length]);
 
+  if (!items || items.length === 0) return null;
+
   return (
     <div
       onMouseEnter={() => setPaused(true)}
       onMouseLeave={() => setPaused(false)}
-      className="relative overflow-hidden rounded-t-xl border border-[var(--wd-gray)] bg-[var(--wd-surface)] px-4 py-3 shadow-lg shadow-black/20"
+      className="rounded-[8px] border border-[var(--wd-gray)] bg-[var(--wd-surface)] px-4 py-3"
     >
-      {/* Glow */}
-      <div
-        className="absolute inset-y-0 left-0 w-24 bg-[var(--wd-yellow)]/5 blur-2xl"
-      />
+      <div className="flex items-center gap-3">
+        <BellRing
+          size={16}
+          className="shrink-0 text-[var(--wd-yellow)]"
+          aria-hidden="true"
+        />
 
-      <div className="relative flex items-center gap-3">
-        {/* Pulse */}
-        <div className="relative">
-          <div className="h-2.5 w-2.5 rounded-full bg-[var(--wd-yellow)]" />
-          <div
-            className="absolute inset-0 animate-ping rounded-full bg-[var(--wd-yellow)] opacity-50"
-          />
-        </div>
-
-        <BellRing size={16} className="text-[var(--wd-yellow)]" />
-
-        <span className="text-xs uppercase tracking-wider text-[var(--wd-muted)]">
+        <span className="wd-type-eyebrow text-[var(--wd-muted)] shrink-0">
           Live
         </span>
 
-        <div className="relative h-6 flex-1 overflow-hidden">
+        <div className="relative h-5 flex-1 overflow-hidden">
           {items.map((item, i) => {
             const active = i === index;
-
             return (
               <div
                 key={i}
-                className={`
-                    truncate
-                  absolute inset-0
-                  flex items-center
-                  text-xs lg:text-sm text-[var(--wd-white)]
-                  transition-all duration-700 ease-out
-                  ${active
-                    ? "translate-y-0 opacity-100"
-                    : i < index
-                      ? "-translate-y-8 opacity-0"
-                      : "translate-y-8 opacity-0"
-                  }
-                `}
+                className={`absolute inset-0 flex items-center truncate wd-type-body-sm text-[var(--wd-white)] transition-opacity duration-200 ${
+                  active ? "opacity-100" : "opacity-0 pointer-events-none"
+                }`}
               >
                 {item}
               </div>

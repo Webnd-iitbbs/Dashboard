@@ -1,3 +1,4 @@
+import "server-only";
 import { prisma } from "@/lib/prisma";
 
 export async function getLeaderboard() {
@@ -5,7 +6,11 @@ export async function getLeaderboard() {
     where: {
       role: "MEMBER",
     },
-    include: {
+    select: {
+      id: true,
+      name: true,
+      xp: true,
+      image: true,
       assignedTasks: {
         select: {
           status: true,

@@ -1,4 +1,4 @@
-"use client"
+"use client";
 
 import {
   FileText,
@@ -7,7 +7,9 @@ import {
   BookOpen,
   GitBranch,
   ArrowUpRight,
-} from "lucide-react"
+} from "lucide-react";
+import Card from "@/components/ui/Card";
+import Badge from "@/components/ui/Badge";
 
 const icons = {
   pdf: FileText,
@@ -15,7 +17,7 @@ const icons = {
   article: BookOpen,
   link: LinkIcon,
   github: GitBranch,
-}
+};
 
 export default function ResourceCard({
   title,
@@ -26,141 +28,53 @@ export default function ResourceCard({
   official = false,
   href = "#",
 }) {
-  const Icon = icons[type.toLowerCase()] || FileText
+  const Icon = icons[type.toLowerCase()] || FileText;
 
   return (
-    <article
-      className="
-        group
-        flex
-        flex-col
-        gap-4
-        rounded-2xl
-        border
-        border-zinc-800
-        bg-zinc-950/70
-        p-5
-        backdrop-blur-sm
-        transition-all
-        duration-300
-        hover:-translate-y-1
-        hover:border-(--primary)/40
-        hover:shadow-[0_8px_30px_rgba(0,0,0,0.45)]
-      "
-    >
-      {/* Header */}
-      <div className="flex items-start justify-between gap-4">
+    <Card className="flex flex-col gap-4">
+      <div className="flex items-start justify-between gap-3">
         <div className="flex items-center gap-3 min-w-0">
-          <div
-            className="
-              flex h-11 w-11 shrink-0 items-center justify-center
-              rounded-xl
-              bg-(--primary)/10
-              text-(--primary)
-              border border-(--primary)/20
-            "
-          >
-            <Icon size={20} />
+          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[6px] border border-[var(--wd-gray)] bg-[var(--wd-surface)] text-[var(--wd-yellow)]">
+            <Icon size={18} aria-hidden="true" />
           </div>
 
           <div className="min-w-0">
-            <h3
-              className="
-                truncate
-                text-base
-                font-semibold
-                text-white
-              "
-            >
+            <h3 className="truncate wd-type-label text-[var(--wd-white)]">
               {title}
             </h3>
-
-            <p className="text-xs text-zinc-500 capitalize">
+            <p className="wd-type-caption text-[var(--wd-muted)] capitalize">
               {type}
             </p>
           </div>
         </div>
 
-        <span
-          className={`
-            shrink-0 rounded-full px-3 py-1 text-xs font-medium
-            ${
-              official
-                ? "bg-(--primary)/10 text-(--primary)"
-                : "bg-zinc-800 text-zinc-300"
-            }
-          `}
-        >
+        <Badge variant={official ? "yellow" : "muted"}>
           {official ? "Official" : "Community"}
-        </span>
+        </Badge>
       </div>
 
-      {/* Description */}
-      <p
-        className="
-          line-clamp-3
-          text-sm
-          leading-relaxed
-          text-zinc-400
-        "
-      >
+      <p className="line-clamp-2 wd-type-body-sm text-[var(--wd-muted)]">
         {description}
       </p>
 
-      {/* Footer */}
-      <div className="mt-auto flex items-end justify-between gap-4">
+      <div className="mt-auto flex items-end justify-between gap-4 pt-2 border-t border-[var(--wd-gray)]">
         <div className="min-w-0">
-          <p className="truncate text-sm text-zinc-300">
+          <p className="truncate wd-type-body-sm text-[var(--wd-white)]">
             {author}
           </p>
-
-          <p className="text-xs text-zinc-500">
-            {createdAt}
-          </p>
+          <p className="wd-type-caption text-[var(--wd-muted)]">{createdAt}</p>
         </div>
 
         <a
           href={href}
           target="_blank"
           rel="noreferrer"
-          className="
-            flex
-            h-10
-            w-10
-            shrink-0
-            items-center
-            justify-center
-            rounded-xl
-            border
-            border-zinc-700
-            bg-black
-            text-zinc-400
-            transition-all
-            duration-200
-            hover:border-(--primary)
-            hover:text-(--primary)
-          "
+          aria-label={`Open ${title}`}
+          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-[var(--wd-gray)] bg-[var(--wd-surface)] text-[var(--wd-muted)] hover:border-[var(--wd-yellow)]/40 hover:text-[var(--wd-yellow)] transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--wd-yellow)]"
         >
-          <ArrowUpRight size={18} />
+          <ArrowUpRight size={18} aria-hidden="true" />
         </a>
       </div>
-
-      {/* Accent Glow */}
-      <div
-        className="
-          pointer-events-none
-          absolute
-          inset-x-8
-          top-0
-          h-px
-          bg-(--primary)/60
-          opacity-0
-          blur-sm
-          transition-opacity
-          duration-300
-          group-hover:opacity-100
-        "
-      />
-    </article>
-  )
+    </Card>
+  );
 }

@@ -16,15 +16,27 @@ function SplashCursor({
   COLOR_UPDATE_SPEED = 10,
   BACK_COLOR = { r: 0.5, g: 0, b: 0 },
   TRANSPARENT = true,
-  RAINBOW_MODE = true,
-  COLOR = '#ff0000'
+  RAINBOW_MODE = false,
+  COLOR = ''
 }) {
   const canvasRef = useRef(null);
   const animationFrameId = useRef(null);
 
   useEffect(() => {
+    if (
+      typeof window !== 'undefined' &&
+      window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+    ) {
+      return;
+    }
+
     const canvas = canvasRef.current;
     if (!canvas) return;
+
+    const themeYellow = getComputedStyle(document.documentElement)
+      .getPropertyValue('--wd-yellow')
+      .trim();
+    const resolvedColor = COLOR || themeYellow;
 
     // Track if the effect is still active for cleanup
     let isActive = true;
@@ -939,7 +951,7 @@ function SplashCursor({
 
     function generateColor() {
       if (!config.RAINBOW_MODE) {
-        return hexToRGB(config.COLOR);
+        return hexToRGB(resolvedColor);
       }
       let c = HSVtoRGB(Math.random(), 1.0, 1.0);
       c.r *= 0.15;

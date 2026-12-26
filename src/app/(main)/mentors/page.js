@@ -1,18 +1,59 @@
-import { requireAuth } from "@/features/auth/lib/auth";
+import { requireRole } from "@/features/auth/lib/auth";
+import { prisma } from "@/lib/prisma";
 import AdminMentorsPage from "@/views/admin/AdminMentorsPage";
-import { isAdmin, isMentor } from "@/features/auth/lib/permissions";
-import { redirect } from "next/navigation";
 
-export default async function DashboardPage() {
-  const user = await requireAuth();
+export default async function MentorsPage() {
+  await requireRole("ADMIN");
 
-  if(user.role === "ADMIN"){
-    return <AdminMentorsPage/>
-  }
-  else if(user.role === "MENTOR"){
-    redirect("/dashboard");
-  }
-  else{
-    redirect("/dashboard");
-  }
+  const mentorsRaw = await prisma.user.findMany({
+    where: { role: "MENTOR" },
+    select: {
+      id: true,
+      name: true,
+      email: true,
+      isActive: true,
+      mentorLinks: {
+        where: {
+          isActive: true,
+          student: {
+            role: "MEMBER",
+          },
+        },
+        select: {
+          student: {
+            select: {
+              id: true,
+              name: true,
+              email: true,
+              xp: true,
+              isActive: true,
+            },
+          },
+        },
+      },
+      reviewedSubmissions: {
+        select: { id: true },
+      },
+    },
+    orderBy: { createdAt: "desc" },
+  });
+
+  const mentors = mentorsRaw.map((m) => ({
+    id: m.id,
+    name: m.name,
+    email: m.email,
+    isActive: m.isActive,
+    status: m.isActive ? "active" : "suspended",
+    menteesCount: m.mentorLinks.length,
+    mentees: m.mentorLinks.map((link) => ({
+      id: link.student.id,
+      name: link.student.name,
+      email: link.student.email,
+      xp: link.student.xp,
+      isActive: link.student.isActive,
+    })),
+    reviewedCount: m.reviewedSubmissions.length,
+  }));
+
+  return <AdminMentorsPage mentors={mentors} />;
 }

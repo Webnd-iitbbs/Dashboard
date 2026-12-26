@@ -1,4 +1,6 @@
-import Image from "next/image";
+import { ExternalLink } from "lucide-react";
+import Card from "@/components/ui/Card";
+import Badge from "@/components/ui/Badge";
 
 export default function ProfileCard({ user, rank }) {
   if (!user) return null;
@@ -7,133 +9,116 @@ export default function ProfileCard({ user, rank }) {
   const isMentor = user.role === "MENTOR";
   const isAdmin = user.role === "ADMIN";
 
-  const displayPosition = 
-    isAdmin ? "Admin" : 
-    isMentor ? "Mentor" : 
-    "Member";
+  const displayPosition = isAdmin ? "Admin" : isMentor ? "Mentor" : "Member";
+  const displayDomain = isAdmin
+    ? "Infrastructure"
+    : isMentor
+      ? "Web Development"
+      : "Software Engineering";
+  const displayExpertise = isAdmin
+    ? "Security & Access"
+    : isMentor
+      ? "Mentoring & Dev"
+      : "Full Stack Web";
 
-  const displayDomain = 
-    isAdmin ? "Infrastructure" : 
-    isMentor ? "Web Development" : 
-    "Software Engineering";
+  const profileImage =
+    user.image && user.image !== "#"
+      ? user.image
+      : `https://api.dicebear.com/7.x/adventurer/svg?seed=${encodeURIComponent(user.name)}`;
 
-  const displayExpertise = 
-    isAdmin ? "Security & Access" : 
-    isMentor ? "Mentoring & Dev" : 
-    "Full Stack Web";
+  const profileBio = isAdmin
+    ? "Managing system configurations, user access, and overall dashboard architecture."
+    : isMentor
+      ? "Guiding members, reviewing task submissions, and providing technical architecture insights."
+      : "WebnD developer working on building projects, earning XP, and leveling up development skills.";
 
-  const profileImage = user.image && user.image !== "#"
-    ? user.image
-    : `https://api.dicebear.com/7.x/adventurer/svg?seed=${encodeURIComponent(user.name)}`;
-
-  const profileBio = 
-    isAdmin ? "Managing system configurations, user access, and overall dashboard architecture." :
-    isMentor ? "Guiding members, reviewing task submissions, and providing technical architecture insights." :
-    "WebnD developer working on building projects, earning XP, and leveling up development skills.";
-
-  const githubUrl = `https://github.com/${user.name.toLowerCase().replace(/\s+/g, "")}`;
-  const linkedinUrl = `https://linkedin.com/in/${user.name.toLowerCase().replace(/\s+/g, "")}`;
+  const slug = user.name.toLowerCase().replace(/\s+/g, "");
+  const githubUrl = `https://github.com/${slug}`;
+  const linkedinUrl = `https://linkedin.com/in/${slug}`;
 
   return (
-    <div className="bg-[#1A1A1A] border border-[#2A2A2A] rounded-3xl p-4 md:p-6 m-4 md:m-7">
-      <div className="relative rounded-3xl overflow-hidden mb-6">
-        <div className="absolute inset-0 bg-linear-to-r from-[#F5C518]/10 via-transparent to-[#F5C518]/5"/>
-          <div className="relative p-4 md:p-6">
-            <div className="flex flex-col lg:flex-row lg:items-start lg:justify-between gap-6">
-              <div className="flex flex-col sm:flex-row items-center sm:items-start gap-5 text-center sm:text-left">
-                <img
-                  src={profileImage}
-                  alt="Profile"
-                  className="w-24 h-24 md:w-28 md:h-28 rounded-full border-2 border-[#F5C518] object-cover"/>
+    <Card className="space-y-6">
+      <div className="flex flex-col lg:flex-row lg:items-start lg:justify-between gap-6">
+        <div className="flex flex-col sm:flex-row items-center sm:items-start gap-5 text-center sm:text-left">
+          <img
+            src={profileImage}
+            alt={user.name}
+            className="h-24 w-24 rounded-full border-2 border-[var(--wd-yellow)] object-cover shrink-0 bg-[var(--wd-surface)]"
+          />
 
-                <div>
-                  <h2 className="text-2xl md:text-3xl font-bold">
-                    {user.name}
-                  </h2>
+          <div className="space-y-2">
+            <div>
+              <h2 className="wd-type-heading text-[var(--wd-white)]">
+                {user.name}
+              </h2>
+              <p className="wd-type-eyebrow text-[var(--wd-muted)] mt-0.5">
+                {user.role}
+              </p>
+            </div>
 
-                  <p className="text-[#888888] mt-1 text-sm uppercase tracking-wider">
-                    {user.role}
-                  </p>
-
-                <div
-                  className="flex flex-wrap justify-center sm:justify-start gap-2 mt-4">
-                  <span
-                    className="px-3 py-1 rounded-full bg-[#F5C518] text-black text-sm font-semibold">
-                    {displayPosition}
-                  </span>
-
-                  <span
-                    className="px-3 py-1 rounded-full bg-[#111111] border border-[#2A2A2A] text-sm">
-                    {displayDomain}
-                  </span>
-                </div>
-              </div>
-              </div>
-
-              {isMember && (
-                <div className="grid grid-cols-2 gap-3 w-full lg:w-auto">
-                  <div className="bg-[#111111] border border-[#2A2A2A] rounded-2xl p-4 text-center">
-                    <p className="text-xs text-[#888888]">XP</p>
-                    <h3 className="text-xl font-bold text-[#F5C518]">{user.xp}</h3>
-                  </div>
-
-                  <div className="bg-[#111111] border border-[#2A2A2A] rounded-2xl p-4 text-center">
-                    <p className="text-xs text-[#888888]">Rank</p>
-                    <h3 className="text-xl font-bold text-[#F5C518]">{rank}</h3>
-                  </div>
-                </div>
-              )}
+            <div className="flex flex-wrap justify-center sm:justify-start gap-2">
+              <Badge variant="yellow">{displayPosition}</Badge>
+              <Badge variant="muted">{displayDomain}</Badge>
+            </div>
           </div>
         </div>
+
+        {isMember && (
+          <div className="grid grid-cols-2 gap-3 w-full lg:w-auto">
+            <div className="rounded-[8px] border border-[var(--wd-gray)] bg-[var(--wd-surface)] px-5 py-3 text-center">
+              <p className="wd-type-caption text-[var(--wd-muted)]">XP</p>
+              <p className="wd-type-stat text-[var(--wd-yellow)]">
+                {user.xp.toLocaleString()}
+              </p>
+            </div>
+
+            <div className="rounded-[8px] border border-[var(--wd-gray)] bg-[var(--wd-surface)] px-5 py-3 text-center">
+              <p className="wd-type-caption text-[var(--wd-muted)]">Rank</p>
+              <p className="wd-type-stat text-[var(--wd-yellow)]">{rank}</p>
+            </div>
+          </div>
+        )}
       </div>
 
-      <div className="mt-6">
-        <p className="text-[#888888] leading-relaxed">
-          {profileBio}
-        </p>
-      </div>
+      <p className="wd-type-body-sm text-[var(--wd-muted)]">{profileBio}</p>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mt-6">
-        <div
-          className="bg-[#111111] border border-[#2A2A2A] rounded-xl p-4">
-          <p className="text-[#888888] text-sm">
-            Domain
-          </p>
-
-          <p className="font-medium mt-1">
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div className="rounded-[6px] border border-[var(--wd-gray)] bg-[var(--wd-surface)] p-4">
+          <p className="wd-type-caption text-[var(--wd-muted)]">Domain</p>
+          <p className="mt-1 wd-type-label text-[var(--wd-white)]">
             {displayDomain}
           </p>
         </div>
 
-        <div
-          className="bg-[#111111] border border-[#2A2A2A] rounded-xl p-4">
-          <p className="text-[#888888] text-sm">
-            Expertise
-          </p>
-
-          <p className="font-medium mt-1">
+        <div className="rounded-[6px] border border-[var(--wd-gray)] bg-[var(--wd-surface)] p-4">
+          <p className="wd-type-caption text-[var(--wd-muted)]">Expertise</p>
+          <p className="mt-1 wd-type-label text-[var(--wd-white)]">
             {displayExpertise}
           </p>
         </div>
       </div>
 
-      <div className="mt-6 grid grid-cols-1 sm:grid-cols-2 gap-3">
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
         <a
           href={githubUrl}
           target="_blank"
           rel="noreferrer"
-          className="block text-center bg-[#111111] border border-[#2A2A2A] rounded-xl p-3 hover:border-[#F5C518] transition-all">
-          🐙 Github
+          className="flex min-h-[40px] items-center justify-center gap-2 rounded-full border border-[var(--wd-gray)] bg-[var(--wd-surface)] px-4 py-2 wd-type-label text-[var(--wd-white)] hover:bg-[var(--wd-hover)] hover:border-[var(--wd-yellow)]/40 transition-colors duration-150"
+        >
+          <span>GitHub</span>
+          <ExternalLink size={14} aria-hidden="true" />
         </a>
 
         <a
           href={linkedinUrl}
           target="_blank"
           rel="noreferrer"
-          className="block text-center bg-[#111111] border border-[#2A2A2A] rounded-xl p-3 hover:border-[#F5C518] transition-all ">
-          💼 LinkedIn
+          className="flex min-h-[40px] items-center justify-center gap-2 rounded-full border border-[var(--wd-gray)] bg-[var(--wd-surface)] px-4 py-2 wd-type-label text-[var(--wd-white)] hover:bg-[var(--wd-hover)] hover:border-[var(--wd-yellow)]/40 transition-colors duration-150"
+        >
+          <span>LinkedIn</span>
+          <ExternalLink size={14} aria-hidden="true" />
         </a>
       </div>
-    </div>
+    </Card>
   );
 }

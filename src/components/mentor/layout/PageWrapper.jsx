@@ -1,13 +1,18 @@
-const PageWrapper = ({ title, subtitle, children }) => {
-    return (
-        <div className="p-4 md:p-8 mobile-page lg:h-screen! overflow-y-auto wd-scroll">
-            <div className="mb-8">
-                <h1 className="text-3xl md:text-4xl font-bold text-[#F5F5F5]">{title}</h1>
-                <p className="text-[#888888] mt-2">{subtitle}</p>
-            </div>
-            {children}
-        </div>
-    )
-}
+import PageHeader from "@/components/ui/PageHeader";
+import { cn } from "@/lib/utils";
+
+const PageWrapper = ({ title, subtitle, actions, className, children }) => {
+  return (
+    <div
+      className={cn(
+        "mx-auto w-full max-w-[1200px] px-4 py-4 md:px-8 md:py-8",
+        className
+      )}
+    >
+      <PageHeader title={title} subtitle={subtitle} actions={actions} />
+      {children}
+    </div>
+  );
+};
 
 export default PageWrapper;

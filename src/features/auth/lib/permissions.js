@@ -1,10 +1,7 @@
 export function isMentor(user) {
-  return user?.isMentor === true;
+  return user?.role === "MENTOR";
 }
 
 export function isAdmin(user) {
-  return (
-    user?.email ===
-    process.env.SUPER_ADMIN_EMAIL
-  );
+  return user?.role === "ADMIN";
 }

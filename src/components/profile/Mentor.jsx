@@ -1,30 +1,31 @@
+import Card from "@/components/ui/Card";
+
 export default function MentorCard({ mentor }) {
   if (!mentor) return null;
 
-  const mentorAvatar = mentor.image && mentor.image !== "#"
-    ? mentor.image
-    : `https://api.dicebear.com/7.x/adventurer/svg?seed=${encodeURIComponent(mentor.name)}`;
+  const mentorAvatar =
+    mentor.image && mentor.image !== "#"
+      ? mentor.image
+      : `https://api.dicebear.com/7.x/adventurer/svg?seed=${encodeURIComponent(mentor.name)}`;
 
   return (
-    <div className="bg-[#1A1A1A] border border-[#2A2A2A] rounded-2xl p-6 m-4 md:m-7 flex flex-col sm:flex-row items-center gap-5">
+    <Card className="flex flex-col sm:flex-row items-center sm:items-center gap-4 text-center sm:text-left">
       <img
         src={mentorAvatar}
-        alt="Mentor"
-        className="w-16 h-16 rounded-full border border-[#F5C518] object-cover"
+        alt={mentor.name}
+        className="h-14 w-14 rounded-full border border-[var(--wd-yellow)] object-cover shrink-0 bg-[var(--wd-surface)]"
       />
-      <div>
-        <p className="text-xs uppercase tracking-wider text-[#888888]">
+      <div className="min-w-0">
+        <p className="wd-type-eyebrow text-[var(--wd-muted)]">
           Assigned Mentor
         </p>
-
-        <h2 className="text-2xl font-bold text-[#F5C518] mt-1">
+        <h2 className="wd-type-heading text-[var(--wd-yellow)] mt-0.5 truncate">
           {mentor.name}
         </h2>
-
-        <p className="text-[#888888] text-sm mt-0.5">
+        <p className="wd-type-body-sm text-[var(--wd-muted)] truncate">
           {mentor.email}
         </p>
       </div>
-    </div>
+    </Card>
   );
 }

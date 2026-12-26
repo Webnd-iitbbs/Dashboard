@@ -1,15 +1,17 @@
+import { requireAuth } from "@/features/auth/lib/auth";
 import SettingsSidebar from "@/components/settings/SettingsSidebar.jsx";
 
-export default function SettingsLayout({children,}) {
-  return (
-    <div className="min-h-screen bg-[#0D0D0D] text-white flex overflow-hidden">
-      <div className="h-screen bg-[#0D0D0D] text-white flex-shrink-0">
-        <SettingsSidebar />
-      </div>
-      <main className="flex-1 h-screen overflow-y-auto p-8 wd-scroll">
-        {children}
-      </main>
+export default async function SettingsLayout({ children }) {
+  await requireAuth();
 
+  return (
+    <div className="min-h-screen bg-[var(--wd-black)] text-[var(--wd-white)] flex flex-col lg:flex-row">
+      <SettingsSidebar />
+      <main className="flex-1 min-w-0 min-h-screen lg:h-screen lg:overflow-y-auto px-4 py-6 sm:px-6 lg:px-8 lg:py-8 wd-scroll">
+        <div className="max-w-4xl mx-auto">
+          {children}
+        </div>
+      </main>
     </div>
   );
 }

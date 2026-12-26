@@ -1,35 +1,39 @@
 "use client";
-import { X } from "lucide-react";
+
 import { useState } from "react";
+import { useRouter } from "next/navigation";
+import Modal from "@/components/ui/Modal";
+import Input from "@/components/ui/Input";
+import Textarea from "@/components/ui/Textarea";
+import Button from "@/components/ui/Button";
 import { createTaskAction } from "@/features/actions/taskActions";
+import { useToast } from "@/components/ui/Toast";
 
-const mentees = [
-  { id: "cmqgt9abw0000ccl0ol63u8s1", name: "Azolla" },
-  { id: "u2", name: "Carrie" },
-];
+const INITIAL_TASK_STATE = {
+  title: "",
+  description: "",
+  techStack: "",
+  referenceUrl: "",
+  deadline: "",
+  xpReward: 50,
+  assignedStudents: [],
+};
 
-const AssignTaskModal = ({ open, setOpen, mentees }) => {
+const AssignTaskModal = ({ open, setOpen, mentees = [] }) => {
+  const router = useRouter();
+  const { toast } = useToast();
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState(null);
+  const [task, setTask] = useState(INITIAL_TASK_STATE);
+
   const handleChange = (e) => {
-    const { name, value, type } = e.target
-
+    const { name, value, type } = e.target;
     setTask((prev) => ({
       ...prev,
       [name]:
-        type === "number"
-          ? Number(value)
-          : value,
-    }))
-  }
-
-  const [task, setTask] = useState({
-    title: "",
-    description: "",
-    techStack: "",
-    referenceUrl: "",
-    deadline: "",
-    xpReward: 50,
-    assignedStudents: [],
-  });
+        type === "number" ? (value === "" ? "" : Number(value)) : value,
+    }));
+  };
 
   const toggleMentee = (studentId) => {
     setTask((prev) => ({
@@ -39,104 +43,161 @@ const AssignTaskModal = ({ open, setOpen, mentees }) => {
         : [...prev.assignedStudents, studentId],
     }));
   };
-  if (!open) return null;
+
+  const handleClose = () => {
+    if (loading) return;
+    setError(null);
+    setOpen(false);
+  };
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    try {
+      setLoading(true);
+      setError(null);
+      await createTaskAction(task);
+      toast.success("Task assigned successfully!", "Success");
+      setTask(INITIAL_TASK_STATE);
+      setOpen(false);
+      router.refresh();
+    } catch (err) {
+      const msg = err?.message || "Failed to assign task. Please try again.";
+      setError(msg);
+      toast.error(msg, "Error");
+    } finally {
+      setLoading(false);
+    }
+  };
 
   return (
-    <>
-      <div
-        className="fixed inset-0 bg-black/70 z-40"
-        onClick={() => setOpen(false)}
-      />
-      <div className="fixed top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[95%] max-w-3xl max-h-[90vh] overflow-y-auto bg-[#111111] border border-[#2A2A2A] rounded-2xl p-6 z-50">
-        <div className="flex justify-between mb-6">
-          <h2 className="text-2xl font-bold text-[#F5C518]">Assign Task</h2>
-          <button onClick={() => setOpen(false)}>
-            <X className="text-white" />
-          </button>
+    <Modal
+      open={open}
+      onClose={handleClose}
+      closeDisabled={loading}
+      title="Assign Task"
+      description="Create a new task for your active mentees"
+      maxWidth="max-w-3xl"
+      actions={
+        <>
+          <Button variant="secondary" onClick={handleClose} disabled={loading}>
+            Cancel
+          </Button>
+          <Button
+            type="submit"
+            form="assign-task-form"
+            variant="primary"
+            loading={loading}
+            disabled={mentees.length === 0}
+          >
+            {loading ? "Assigning Task..." : "Assign Task"}
+          </Button>
+        </>
+      }
+    >
+      {error && (
+        <div className="mb-4 rounded-[6px] border border-[var(--wd-danger)]/40 bg-[var(--wd-danger)]/10 p-3 wd-type-body-sm text-[var(--wd-danger)]">
+          {error}
         </div>
-        <div className="space-y-5">
-          <div>
-            <label className="text-white block mb-2">Select Mentees</label>
+      )}
 
-            <div className="w-full h-40 overflow-y-auto bg-[#1A1A1A] border border-[#2A2A2A] rounded-lg p-3 space-y-3">
-              {mentees.map((mentee) => (
-                <label key={mentee.id} className="flex items-center gap-3">
+      <form
+        id="assign-task-form"
+        onSubmit={handleSubmit}
+        className="space-y-5"
+      >
+        <div className="space-y-2">
+          <span className="block wd-type-label text-[var(--wd-white)]">
+            Select Mentees
+          </span>
+
+          <div className="h-40 overflow-y-auto rounded-[6px] border border-[var(--wd-gray)] bg-[var(--wd-surface)] p-3 space-y-2.5 wd-scroll">
+            {mentees.length === 0 ? (
+              <p className="wd-type-body-sm text-[var(--wd-muted)]">
+                No active mentees assigned to you yet.
+              </p>
+            ) : (
+              mentees.map((mentee) => (
+                <label
+                  key={mentee.id}
+                  className="flex min-h-[32px] items-center gap-3 cursor-pointer wd-type-body-sm text-[var(--wd-white)]"
+                >
                   <input
                     type="checkbox"
                     checked={task.assignedStudents.includes(mentee.id)}
                     onChange={() => toggleMentee(mentee.id)}
+                    disabled={loading}
+                    className="h-4 w-4 accent-[var(--wd-yellow)]"
                   />
-
-                  {mentee.name}
+                  <span>{mentee.name}</span>
                 </label>
-              ))}
-            </div>
+              ))
+            )}
           </div>
-          <div>
-            <label className="text-white block mb-2">Task Title</label>
-            <input
-              name="title"
-              className="w-full bg-[#1A1A1A] border border-[#2A2A2A] rounded-lg p-3 text-white"
-              onChange={handleChange}
-            />
-          </div>
-          <div>
-            <label className="text-white block mb-2">Problem Statement</label>
-            <textarea
-              name="description"
-              rows={5}
-              className="w-full bg-[#1A1A1A] border border-[#2A2A2A] rounded-lg p-3 text-white"
-              onChange={handleChange}
-            />
-          </div>
-          <div>
-            <label className="text-white block mb-2">Required Tech Stack</label>
-            <input
-              name="techStack"
-              placeholder="HTML..."
-              className="w-full bg-[#1A1A1A] border border-[#2A2A2A] rounded-lg p-3 text-white"
-              onChange={handleChange}
-            />
-          </div>
-          <div>
-            <label className="text-white block mb-2">Deadline</label>
-            <input
-              name="deadline"
-              type="datetime-local"
-              className="w-full bg-[#1A1A1A] border border-[#2A2A2A] rounded-lg p-3 text-white"
-              onChange={handleChange}
-            />
-          </div>
-          <div>
-            <label className="text-white block mb-2">XP Reward</label>
-            <input
-              name="xpReward"
-              type="number"
-              className="w-full bg-[#1A1A1A] border border-[#2A2A2A] rounded-lg p-3 text-white"
-              onChange={handleChange}
-            />
-          </div>
-          <div>
-            <label className="text-white block mb-2">
-              Attach reference url
-            </label>
-            <input
-              name="referenceUrl"
-              type="url"
-              className="w-full bg-[#1A1A1A] border border-[#2A2A2A] rounded-lg p-3 text-white "
-              placeholder="Attach any referenec file..."
-              onChange={handleChange}
-            />
-          </div>
-          <button
-            className="w-full py-3 rounded-lg bg-[#F5C518] text-black font-semibold"
-            onClick={async () => createTaskAction(task)}
-          >
-            Assign Task
-          </button>
         </div>
-      </div>
-    </>
+
+        <Input
+          label="Task Title"
+          name="title"
+          value={task.title}
+          required
+          disabled={loading}
+          onChange={handleChange}
+        />
+
+        <Textarea
+          label="Problem Statement"
+          name="description"
+          value={task.description}
+          required
+          disabled={loading}
+          rows={5}
+          onChange={handleChange}
+        />
+
+        <Input
+          label="Required Tech Stack"
+          name="techStack"
+          value={task.techStack}
+          disabled={loading}
+          placeholder="HTML, CSS, React..."
+          onChange={handleChange}
+        />
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <Input
+            label="Deadline (IST)"
+            name="deadline"
+            type="datetime-local"
+            value={task.deadline}
+            required
+            disabled={loading}
+            onChange={handleChange}
+          />
+
+          <Input
+            label="XP Reward (1 - 1000)"
+            name="xpReward"
+            type="number"
+            min={1}
+            max={1000}
+            value={task.xpReward}
+            required
+            disabled={loading}
+            onChange={handleChange}
+          />
+        </div>
+
+        <Input
+          label="Attach Reference URL"
+          name="referenceUrl"
+          type="url"
+          value={task.referenceUrl}
+          disabled={loading}
+          placeholder="https://..."
+          onChange={handleChange}
+        />
+      </form>
+    </Modal>
   );
 };
 

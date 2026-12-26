@@ -8,45 +8,35 @@ export default function ProgressBar({
   showNumbers = true,
   className,
 }) {
+  const safeTotal = Math.max(total, 0);
+  const safeCompleted = Math.min(Math.max(completed, 0), safeTotal);
   const percentage =
-    total > 0 ? Math.min((completed / total) * 100, 100) : 0;
+    safeTotal > 0 ? Math.min((safeCompleted / safeTotal) * 100, 100) : 0;
 
   return (
     <div className={cn("w-full space-y-2", className)}>
       {showNumbers && (
         <div className="flex items-center justify-between">
-          <span className="text-sm text-[var(--wd-muted)]">
+          <span className="wd-type-body-sm text-[var(--wd-muted)]">
             Progress
           </span>
 
-          <span className="font-medium text-[var(--wd-yellow)]">
-            {completed}/{total}
+          <span className="wd-type-label text-[var(--wd-yellow)] tabular-nums">
+            {safeCompleted}/{safeTotal}
           </span>
         </div>
       )}
 
-      <div
-        className="relative h-3 overflow-hidden rounded-full border border-[var(--wd-gray)] bg-[var(--wd-charcoal)]"
-      >
+      <div className="relative h-2.5 overflow-hidden rounded-full border border-[var(--wd-gray)] bg-[var(--wd-surface)]">
         <div
-          className="absolute inset-y-0 left-0 rounded-full bg-gradient-to-r from-[var(--wd-yellow-dark)] via-[var(--wd-yellow)] to-[var(--wd-yellow-light)] transition-all duration-700 ease-out"
+          className="absolute inset-y-0 left-0 rounded-full bg-[var(--wd-yellow)] transition-all duration-200"
           style={{ width: `${percentage}%` }}
-        >
-          {/* Shimmer */}
-          <div
-            className="absolute inset-0 bg-[linear-gradient(110deg,transparent,rgba(255,255,255,0.3 transparent)] animate-[shimmer_2s_linear_infinite]"
-          />
-        </div>
+        />
       </div>
 
-      <div className="flex justify-between text-xs">
-        <span className="text-[var(--wd-muted)]">
-          {percentage.toFixed(0)}% Complete
-        </span>
-
-        <span className="text-[var(--wd-muted)]">
-          {total - completed} Remaining
-        </span>
+      <div className="flex justify-between wd-type-caption text-[var(--wd-muted)]">
+        <span>{percentage.toFixed(0)}% Complete</span>
+        <span>{safeTotal - safeCompleted} Remaining</span>
       </div>
     </div>
   );

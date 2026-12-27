@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   CalendarDays,
@@ -78,7 +79,17 @@ export default function TaskDesc({ assignment }) {
               {task.title}
             </h2>
             <p className="mt-1 wd-type-body-sm text-[var(--wd-muted)]">
-              Assigned by {task.creatorName}
+              Assigned by{" "}
+              {task.creatorId ? (
+                <Link
+                  href={`/profile/${task.creatorId}`}
+                  className="text-[var(--wd-white)] hover:text-[var(--wd-yellow)] transition-colors duration-150"
+                >
+                  {task.creatorName}
+                </Link>
+              ) : (
+                task.creatorName
+              )}
             </p>
           </div>
 

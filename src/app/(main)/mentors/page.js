@@ -11,6 +11,8 @@ export default async function MentorsPage() {
       id: true,
       name: true,
       email: true,
+      image: true,
+      domain: true,
       isActive: true,
       mentorLinks: {
         where: {
@@ -25,6 +27,7 @@ export default async function MentorsPage() {
               id: true,
               name: true,
               email: true,
+              image: true,
               xp: true,
               isActive: true,
             },
@@ -42,6 +45,8 @@ export default async function MentorsPage() {
     id: m.id,
     name: m.name,
     email: m.email,
+    image: m.image,
+    domain: m.domain,
     isActive: m.isActive,
     status: m.isActive ? "active" : "suspended",
     menteesCount: m.mentorLinks.length,
@@ -49,6 +54,7 @@ export default async function MentorsPage() {
       id: link.student.id,
       name: link.student.name,
       email: link.student.email,
+      image: link.student.image,
       xp: link.student.xp,
       isActive: link.student.isActive,
     })),

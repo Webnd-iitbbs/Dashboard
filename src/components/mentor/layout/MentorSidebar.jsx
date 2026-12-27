@@ -3,6 +3,7 @@
 import { LogOut, Settings } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import Avatar from "@/components/ui/Avatar";
 import { logoutUser } from "@/features/auth/actions/logout";
 import { cn } from "@/lib/utils";
 
@@ -15,7 +16,9 @@ const ROLE_LABELS = {
 const MentorSidebar = ({
   links = [],
   position,
+  userId,
   userName,
+  userImage,
   role,
   onNavigate,
 }) => {
@@ -72,10 +75,17 @@ const MentorSidebar = ({
 
       <div className="border-t border-[var(--wd-gray)] p-3 space-y-1">
         {(userName || roleLabel) && (
-          <div className="mb-2 flex items-center gap-3 rounded-[6px] border border-[var(--wd-gray)] bg-[var(--wd-charcoal)] px-3 py-2.5">
-            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[var(--wd-yellow)]/10 text-[var(--wd-yellow)] wd-type-label">
-              {(userName || roleLabel).charAt(0).toUpperCase()}
-            </div>
+          <Link
+            href="/profile"
+            onClick={() => onNavigate?.()}
+            className="mb-2 flex items-center gap-3 rounded-[6px] border border-[var(--wd-gray)] bg-[var(--wd-charcoal)] px-3 py-2.5 hover:border-[var(--wd-yellow)]/40 transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--wd-yellow)]"
+          >
+            <Avatar
+              id={userId}
+              name={userName || roleLabel}
+              image={userImage}
+              size="sm"
+            />
             <div className="min-w-0">
               <p className="truncate wd-type-label text-[var(--wd-white)]">
                 {userName || "User"}
@@ -84,7 +94,7 @@ const MentorSidebar = ({
                 {roleLabel}
               </p>
             </div>
-          </div>
+          </Link>
         )}
 
         <Link

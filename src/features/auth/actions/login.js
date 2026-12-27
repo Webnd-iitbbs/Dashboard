@@ -32,6 +32,7 @@ export async function loginUser(formData) {
         password: true,
         role: true,
         isActive: true,
+        passwordChangedAt: true,
       },
     });
 
@@ -50,6 +51,9 @@ export async function loginUser(formData) {
     session.user = {
       id: user.id,
       role: user.role,
+      passwordChangedAt: user.passwordChangedAt
+        ? user.passwordChangedAt.toISOString()
+        : null,
     };
 
     await session.save();

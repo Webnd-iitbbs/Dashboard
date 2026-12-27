@@ -1,27 +1,11 @@
 "use client";
 
+import Link from "next/link";
 import { Users } from "lucide-react";
+import Avatar from "@/components/ui/Avatar";
 import Table from "@/components/ui/Table";
 import EmptyState from "@/components/ui/EmptyState";
 import MenteeCard from "@/components/mentor/mentees/MenteeCard";
-
-function MenteeAvatar({ name, image }) {
-  const hasImage = image && image !== "#";
-  if (hasImage) {
-    return (
-      <img
-        src={image}
-        alt={name}
-        className="h-10 w-10 rounded-full object-cover border border-[var(--wd-gray)] shrink-0"
-      />
-    );
-  }
-  return (
-    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-[var(--wd-gray)] bg-[var(--wd-surface)] wd-type-label text-[var(--wd-yellow)]">
-      {name?.charAt(0)?.toUpperCase() || "?"}
-    </div>
-  );
-}
 
 const MenteeTable = ({ mentees = [], onClearSearch, hasSearch = false }) => {
   const columns = [
@@ -30,11 +14,24 @@ const MenteeTable = ({ mentees = [], onClearSearch, hasSearch = false }) => {
       label: "Mentee",
       render: (mentee) => (
         <div className="flex items-center gap-3">
-          <MenteeAvatar name={mentee.name} image={mentee.image} />
+          <Link
+            href={`/profile/${mentee.id}`}
+            className="shrink-0 rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--wd-yellow)]"
+          >
+            <Avatar
+              id={mentee.id}
+              name={mentee.name}
+              image={mentee.image}
+              size="md"
+            />
+          </Link>
           <div className="min-w-0">
-            <p className="wd-type-label text-[var(--wd-white)] truncate">
+            <Link
+              href={`/profile/${mentee.id}`}
+              className="block wd-type-label text-[var(--wd-white)] hover:text-[var(--wd-yellow)] transition-colors duration-150 truncate"
+            >
               {mentee.name}
-            </p>
+            </Link>
             <p className="wd-type-caption text-[var(--wd-muted)] truncate">
               {mentee.email}
             </p>

@@ -1,5 +1,6 @@
 import "server-only";
 import { prisma } from "@/lib/prisma";
+import { resolveAvatarUrl } from "@/lib/avatar";
 
 export async function getLeaderboard() {
   const users = await prisma.user.findMany({
@@ -53,7 +54,11 @@ export async function getLeaderboard() {
       name: user.name,
       role: displayRole,
       xp: user.xp,
-      image: user.image && user.image !== "#" ? user.image : `https://api.dicebear.com/7.x/adventurer/svg?seed=${encodeURIComponent(user.name)}`,
+      image: resolveAvatarUrl({
+        image: user.image,
+        id: user.id,
+        name: user.name,
+      }),
       totalTasks,
       tasksCompleted,
       badges,

@@ -1,6 +1,8 @@
 "use client";
 
+import Link from "next/link";
 import { ClipboardList } from "lucide-react";
+import Avatar from "@/components/ui/Avatar";
 import Table from "@/components/ui/Table";
 import Card from "@/components/ui/Card";
 import Badge from "@/components/ui/Badge";
@@ -26,9 +28,25 @@ const TaskTable = ({
       key: "mentee",
       label: "Mentee",
       render: (task) => (
-        <span className="wd-type-label text-[var(--wd-white)]">
-          {task.mentee}
-        </span>
+        <div className="flex items-center gap-2.5">
+          <Link
+            href={`/profile/${task.menteeId}`}
+            className="shrink-0 rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--wd-yellow)]"
+          >
+            <Avatar
+              id={task.menteeId}
+              name={task.mentee}
+              image={task.menteeImage}
+              size="sm"
+            />
+          </Link>
+          <Link
+            href={`/profile/${task.menteeId}`}
+            className="wd-type-label text-[var(--wd-white)] hover:text-[var(--wd-yellow)] transition-colors duration-150 truncate"
+          >
+            {task.mentee}
+          </Link>
+        </div>
       ),
     },
     {
@@ -121,7 +139,13 @@ const TaskTable = ({
                 {task.title}
               </h3>
               <p className="mt-0.5 wd-type-caption text-[var(--wd-muted)]">
-                {task.mentee} · {task.topic}
+                <Link
+                  href={`/profile/${task.menteeId}`}
+                  className="hover:text-[var(--wd-yellow)] transition-colors duration-150"
+                >
+                  {task.mentee}
+                </Link>{" "}
+                · {task.topic}
               </p>
             </div>
             <Badge status={task.status} />

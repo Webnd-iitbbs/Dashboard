@@ -12,6 +12,8 @@ export default async function MembersPage() {
         id: true,
         name: true,
         email: true,
+        image: true,
+        domain: true,
         xp: true,
         isActive: true,
         studentLinks: {
@@ -48,6 +50,8 @@ export default async function MembersPage() {
     id: m.id,
     name: m.name,
     email: m.email,
+    image: m.image,
+    domain: m.domain,
     xp: m.xp,
     isActive: m.isActive,
     status: m.isActive ? "active" : "suspended",

@@ -20,26 +20,37 @@ const UpcomingDeadlines = ({ tasks = [] }) => {
       ) : (
         <div className="space-y-3">
           {tasks.map((task) => (
-            <Link
+            <div
               key={task.id}
-              href="/tasks"
-              className="flex items-center justify-between gap-3 rounded-[6px] border border-[var(--wd-gray)] bg-[var(--wd-surface)] px-4 py-3 hover:border-[var(--wd-yellow)]/40 transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--wd-yellow)]"
+              className="flex items-center justify-between gap-3 rounded-[6px] border border-[var(--wd-gray)] bg-[var(--wd-surface)] px-4 py-3"
             >
               <div className="min-w-0">
-                <p className="wd-type-body-sm font-bold text-[var(--wd-white)] truncate">
+                <Link
+                  href="/tasks"
+                  className="block wd-type-body-sm font-bold text-[var(--wd-white)] hover:text-[var(--wd-yellow)] transition-colors duration-150 truncate"
+                >
                   {task.title}
-                </p>
+                </Link>
                 <div className="mt-1 flex items-center gap-2">
-                  <span className="wd-type-caption text-[var(--wd-muted)] truncate">
-                    {task.mentee}
-                  </span>
+                  {task.menteeId ? (
+                    <Link
+                      href={`/profile/${task.menteeId}`}
+                      className="wd-type-caption text-[var(--wd-muted)] hover:text-[var(--wd-yellow)] transition-colors duration-150 truncate"
+                    >
+                      {task.mentee}
+                    </Link>
+                  ) : (
+                    <span className="wd-type-caption text-[var(--wd-muted)] truncate">
+                      {task.mentee}
+                    </span>
+                  )}
                   <Badge status={task.status} />
                 </div>
               </div>
               <span className="wd-type-caption text-[var(--wd-danger)] shrink-0">
                 {task.deadlineLabel}
               </span>
-            </Link>
+            </div>
           ))}
         </div>
       )}

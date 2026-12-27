@@ -14,7 +14,7 @@ const ROLE_LABELS = {
   MEMBER: "Member",
 };
 
-const SidebarShell = ({ name, role, children }) => {
+const SidebarShell = ({ userId, name, role, image, children }) => {
   const [open, setOpen] = useState(false);
 
   const links =
@@ -51,7 +51,9 @@ const SidebarShell = ({ name, role, children }) => {
         <MentorSidebar
           links={links}
           position={position}
+          userId={userId}
           userName={name}
+          userImage={image}
           role={role}
           onNavigate={() => setOpen(false)}
         />
@@ -62,7 +64,9 @@ const SidebarShell = ({ name, role, children }) => {
           <MentorSidebar
             links={links}
             position={position}
+            userId={userId}
             userName={name}
+            userImage={image}
             role={role}
           />
         </aside>

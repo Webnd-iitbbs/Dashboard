@@ -1,26 +1,10 @@
 "use client";
 
+import Link from "next/link";
+import Avatar from "@/components/ui/Avatar";
 import Table from "@/components/ui/Table";
 import Card from "@/components/ui/Card";
 import Badge from "@/components/ui/Badge";
-
-function UserAvatar({ name, image }) {
-  const hasImage = image && image !== "#";
-  if (hasImage) {
-    return (
-      <img
-        src={image}
-        alt={name}
-        className="h-10 w-10 rounded-full object-cover border border-[var(--wd-gray)] shrink-0"
-      />
-    );
-  }
-  return (
-    <div className="h-10 w-10 rounded-full border border-[var(--wd-gray)] bg-[var(--wd-surface)] flex items-center justify-center wd-type-label text-[var(--wd-yellow)] shrink-0">
-      {name?.charAt(0)?.toUpperCase() || "?"}
-    </div>
-  );
-}
 
 const LeaderboardTable = ({ users = [] }) => {
   const showPodium = users.length >= 3;
@@ -54,11 +38,19 @@ const LeaderboardTable = ({ users = [] }) => {
       label: "Member",
       render: (row) => (
         <div className="flex items-center gap-3">
-          <UserAvatar name={row.name} image={row.image} />
+          <Link
+            href={`/profile/${row.id}`}
+            className="shrink-0 rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--wd-yellow)]"
+          >
+            <Avatar id={row.id} name={row.name} image={row.image} size="md" />
+          </Link>
           <div className="min-w-0">
-            <div className="wd-type-label text-[var(--wd-white)] truncate">
+            <Link
+              href={`/profile/${row.id}`}
+              className="block wd-type-label text-[var(--wd-white)] hover:text-[var(--wd-yellow)] transition-colors duration-150 truncate"
+            >
               {row.name}
-            </div>
+            </Link>
             <div className="wd-type-caption text-[var(--wd-muted)] truncate">
               {row.role}
             </div>
@@ -124,11 +116,19 @@ const LeaderboardTable = ({ users = [] }) => {
             <span className="wd-type-heading text-[var(--wd-yellow)] tabular-nums min-w-[36px]">
               #{row.rank}
             </span>
-            <UserAvatar name={row.name} image={row.image} />
+            <Link
+              href={`/profile/${row.id}`}
+              className="shrink-0 rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--wd-yellow)]"
+            >
+              <Avatar id={row.id} name={row.name} image={row.image} size="md" />
+            </Link>
             <div className="min-w-0 flex-1">
-              <div className="wd-type-label text-[var(--wd-white)] truncate">
+              <Link
+                href={`/profile/${row.id}`}
+                className="block wd-type-label text-[var(--wd-white)] hover:text-[var(--wd-yellow)] transition-colors duration-150 truncate"
+              >
                 {row.name}
-              </div>
+              </Link>
               <div className="wd-type-caption text-[var(--wd-muted)] truncate">
                 {row.role}
               </div>

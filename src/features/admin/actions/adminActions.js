@@ -1,17 +1,22 @@
 "use server";
 
+import bcrypt from "bcryptjs";
 import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/prisma";
-import { getCurrentUser } from "@/features/auth/lib/auth";
+import { requireRole } from "@/features/auth/lib/auth";
 import { AppError, handleAction } from "@/lib/errors";
+import {
+  MAX_CSV_BYTES,
+  getUtf8ByteLength,
+  parseMembersCsv,
+  validateMemberInput,
+} from "@/lib/csv";
+import { parseDomain } from "@/lib/domain";
 
 const ALLOWED_TARGET_ROLES = new Set(["MEMBER", "MENTOR"]);
 
 async function requireAdmin() {
-  const user = await getCurrentUser();
-  if (!user) {
-    throw new AppError("Unauthorized");
-  }
+  const user = await requireRole("ADMIN");
   if (user.role !== "ADMIN") {
     throw new AppError("Access denied");
   }
@@ -30,8 +35,205 @@ function revalidateAdminPaths() {
   revalidatePath("/mentors");
   revalidatePath("/dashboard");
   revalidatePath("/profile");
+  revalidatePath("/leaderboard");
   revalidatePath("/tasks");
   revalidatePath("/mentees");
+}
+
+export async function createMemberAction(payload) {
+  return handleAction(async () => {
+    await requireAdmin();
+
+    if (!payload || typeof payload !== "object") {
+      throw new AppError("Invalid member payload");
+    }
+
+    const validation = validateMemberInput({
+      name: payload.name,
+      email: payload.email,
+      password: payload.password,
+      domain: payload.domain,
+    });
+    if (!validation.valid) {
+      throw new AppError(validation.reason);
+    }
+
+    const existing = await prisma.user.findFirst({
+      where: {
+        email: {
+          equals: validation.email,
+          mode: "insensitive",
+        },
+      },
+      select: { id: true },
+    });
+
+    if (existing) {
+      throw new AppError("A user with this email already exists");
+    }
+
+    const hashedPassword = await bcrypt.hash(validation.password, 10);
+
+    const created = await prisma.user.create({
+      data: {
+        name: validation.name,
+        email: validation.email,
+        password: hashedPassword,
+        role: "MEMBER",
+        domain: validation.domain,
+        xp: 0,
+        isActive: true,
+      },
+      select: {
+        id: true,
+        name: true,
+        email: true,
+        domain: true,
+      },
+    });
+
+    revalidateAdminPaths();
+    return created;
+  }, "Failed to create member account. Please try again.");
+}
+
+export async function importMembersCsvAction(payload) {
+  return handleAction(async () => {
+    await requireAdmin();
+
+    if (!payload || typeof payload !== "object") {
+      throw new AppError("Invalid CSV import payload");
+    }
+
+    const csvText = payload.csvText;
+    if (typeof csvText !== "string" || !csvText.trim()) {
+      throw new AppError("CSV file is empty");
+    }
+
+    if (getUtf8ByteLength(csvText) > MAX_CSV_BYTES) {
+      throw new AppError("CSV file exceeds the 200 KB limit");
+    }
+
+    let parsedRows;
+    try {
+      parsedRows = parseMembersCsv(csvText);
+    } catch (err) {
+      throw new AppError(err?.message || "Invalid CSV format");
+    }
+
+    const skipped = [];
+    const seenEmails = new Set();
+    const candidates = [];
+
+    for (const item of parsedRows) {
+      if (item.fields.length !== 4) {
+        skipped.push({
+          row: item.row,
+          email: (item.fields[1] || "").trim().toLowerCase(),
+          reason:
+            "Row must have exactly 4 columns (name, email, password, domain)",
+        });
+        continue;
+      }
+
+      const [rawName, rawEmail, rawPassword, rawDomain] = item.fields;
+      const safeEmail =
+        typeof rawEmail === "string" ? rawEmail.trim().toLowerCase() : "";
+      const validation = validateMemberInput({
+        name: rawName,
+        email: rawEmail,
+        password: rawPassword,
+        domain: rawDomain,
+      });
+
+      if (!validation.valid) {
+        skipped.push({
+          row: item.row,
+          email: safeEmail,
+          reason: validation.reason,
+        });
+        continue;
+      }
+
+      if (seenEmails.has(validation.email)) {
+        skipped.push({
+          row: item.row,
+          email: validation.email,
+          reason: "Duplicate email in CSV",
+        });
+        continue;
+      }
+
+      seenEmails.add(validation.email);
+      candidates.push({
+        row: item.row,
+        name: validation.name,
+        email: validation.email,
+        password: validation.password,
+        domain: validation.domain,
+      });
+    }
+
+    let createdCount = 0;
+    if (candidates.length > 0) {
+      const existingUsers = await prisma.user.findMany({
+        where: {
+          email: {
+            in: candidates.map((c) => c.email),
+            mode: "insensitive",
+          },
+        },
+        select: { email: true },
+      });
+
+      const existingSet = new Set(
+        existingUsers.map((u) => u.email.toLowerCase())
+      );
+
+      const toCreate = [];
+      for (const candidate of candidates) {
+        if (existingSet.has(candidate.email)) {
+          skipped.push({
+            row: candidate.row,
+            email: candidate.email,
+            reason: "Email already exists in database",
+          });
+        } else {
+          toCreate.push(candidate);
+        }
+      }
+
+      if (toCreate.length > 0) {
+        const rowsWithHashes = await Promise.all(
+          toCreate.map(async (c) => ({
+            name: c.name,
+            email: c.email,
+            password: await bcrypt.hash(c.password, 10),
+            role: "MEMBER",
+            domain: c.domain,
+            xp: 0,
+            isActive: true,
+          }))
+        );
+
+        const result = await prisma.user.createMany({
+          data: rowsWithHashes,
+          skipDuplicates: true,
+        });
+        createdCount = result.count;
+      }
+    }
+
+    skipped.sort((a, b) => a.row - b.row);
+    if (createdCount > 0) {
+      revalidateAdminPaths();
+    }
+
+    return {
+      createdCount,
+      skipped,
+    };
+  }, "Failed to import CSV. Please try again.");
 }
 
 export async function assignMentorAction(payload) {
@@ -252,4 +454,187 @@ export async function setUserActiveAction(payload) {
     revalidateAdminPaths();
     return { success: true };
   }, "Failed to update user status. Please try again.");
+}
+
+export async function resetUserPasswordAction(payload) {
+  return handleAction(async () => {
+    await requireAdmin();
+
+    if (!payload || typeof payload !== "object") {
+      throw new AppError("Invalid password reset payload");
+    }
+
+    const userId = validateId(payload.userId, "user ID");
+    const newPassword = payload.newPassword;
+    const confirmPassword = payload.confirmPassword;
+
+    if (
+      typeof newPassword !== "string" ||
+      typeof confirmPassword !== "string" ||
+      !newPassword ||
+      !confirmPassword
+    ) {
+      throw new AppError("New password and confirmation are required");
+    }
+
+    if (newPassword.length < 8) {
+      throw new AppError("Password must be at least 8 characters long");
+    }
+
+    if (newPassword !== confirmPassword) {
+      throw new AppError("Passwords do not match");
+    }
+
+    const target = await prisma.user.findUnique({
+      where: { id: userId },
+      select: { id: true, role: true },
+    });
+
+    if (!target) {
+      throw new AppError("User not found");
+    }
+
+    if (target.role !== "MEMBER" && target.role !== "MENTOR") {
+      throw new AppError("Can only reset passwords for members and mentors");
+    }
+
+    const hashedPassword = await bcrypt.hash(newPassword, 10);
+
+    await prisma.user.update({
+      where: { id: userId },
+      data: {
+        password: hashedPassword,
+        passwordChangedAt: new Date(),
+      },
+      select: { id: true },
+    });
+
+    return { success: true };
+  }, "Failed to reset password. Please try again.");
+}
+
+export async function updateUserDomainAction(payload) {
+  return handleAction(async () => {
+    await requireAdmin();
+
+    if (!payload || typeof payload !== "object") {
+      throw new AppError("Invalid domain update payload");
+    }
+
+    const userId = validateId(payload.userId, "user ID");
+    const domain = parseDomain(payload.domain);
+
+    if (!domain) {
+      throw new AppError("Domain must be Dev or Design");
+    }
+
+    const target = await prisma.user.findUnique({
+      where: { id: userId },
+      select: { id: true, role: true },
+    });
+
+    if (!target) {
+      throw new AppError("User not found");
+    }
+
+    if (target.role !== "MEMBER" && target.role !== "MENTOR") {
+      throw new AppError("Can only set domain for members and mentors");
+    }
+
+    await prisma.user.update({
+      where: { id: userId },
+      data: { domain },
+      select: { id: true },
+    });
+
+    revalidateAdminPaths();
+    revalidatePath(`/profile/${userId}`);
+    return { domain };
+  }, "Failed to update domain. Please try again.");
+}
+
+export async function deleteUserAction(payload) {
+  return handleAction(async () => {
+    const admin = await requireAdmin();
+
+    if (!payload || typeof payload !== "object") {
+      throw new AppError("Invalid delete payload");
+    }
+
+    const userId = validateId(payload.userId, "user ID");
+    if (userId === admin.id) {
+      throw new AppError("You cannot delete your own account");
+    }
+
+    await prisma.$transaction(async (tx) => {
+      const target = await tx.user.findUnique({
+        where: { id: userId },
+        select: { id: true, role: true },
+      });
+
+      if (!target) {
+        throw new AppError("User not found");
+      }
+
+      if (target.role !== "MEMBER" && target.role !== "MENTOR") {
+        throw new AppError("Can only delete members and mentors");
+      }
+
+      await tx.mentorStudent.deleteMany({
+        where: {
+          OR: [{ mentorId: userId }, { studentId: userId }],
+        },
+      });
+
+      await tx.taskSubmission.updateMany({
+        where: { reviewedById: userId },
+        data: { reviewedById: null },
+      });
+
+      await tx.mentorRequest.updateMany({
+        where: { reviewedById: userId },
+        data: { reviewedById: null },
+      });
+
+      await tx.contribution.updateMany({
+        where: { reviewedById: userId },
+        data: { reviewedById: null },
+      });
+
+      await tx.mentorRequest.deleteMany({
+        where: { userId },
+      });
+
+      await tx.contribution.deleteMany({
+        where: { contributorId: userId },
+      });
+
+      await tx.taskSubmission.deleteMany({
+        where: {
+          assignment: {
+            OR: [{ studentId: userId }, { task: { creatorId: userId } }],
+          },
+        },
+      });
+
+      await tx.taskAssignment.deleteMany({
+        where: {
+          OR: [{ studentId: userId }, { task: { creatorId: userId } }],
+        },
+      });
+
+      await tx.task.deleteMany({
+        where: { creatorId: userId },
+      });
+
+      await tx.user.delete({
+        where: { id: userId },
+        select: { id: true },
+      });
+    });
+
+    revalidateAdminPaths();
+    revalidatePath(`/profile/${userId}`);
+    return { success: true };
+  }, "Failed to delete user. Please try again.");
 }

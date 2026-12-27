@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Users } from "lucide-react";
+import Avatar from "@/components/ui/Avatar";
 import Card from "@/components/ui/Card";
 import Badge from "@/components/ui/Badge";
 import EmptyState from "@/components/ui/EmptyState";
@@ -19,39 +20,44 @@ const TopMenteeCard = ({ mentee }) => {
     );
   }
 
-  const hasImage = mentee.image && mentee.image !== "#";
-
   return (
-    <Link
-      href="/mentees"
-      className="block h-full rounded-[8px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--wd-yellow)]"
-    >
-      <Card className="h-full flex flex-col justify-between hover:border-[var(--wd-yellow)]/40">
+    <Card className="h-full flex flex-col justify-between">
+      <div className="flex items-center justify-between gap-2">
         <h2 className="wd-type-heading text-[var(--wd-white)]">Top Mentee</h2>
-        <div className="mt-6 flex flex-col items-center text-center gap-3">
-          {hasImage ? (
-            <img
-              src={mentee.image}
-              alt={mentee.name}
-              className="h-16 w-16 rounded-full border-2 border-[var(--wd-yellow)] object-cover shrink-0"
-            />
-          ) : (
-            <div className="flex h-16 w-16 items-center justify-center rounded-full border-2 border-[var(--wd-yellow)] bg-[var(--wd-surface)] wd-type-heading text-[var(--wd-yellow)]">
-              {mentee.name?.charAt(0)?.toUpperCase() || "?"}
-            </div>
-          )}
-          <div className="min-w-0 w-full">
-            <h3 className="wd-type-label text-[var(--wd-white)] truncate">
-              {mentee.name}
-            </h3>
-            <p className="mt-0.5 wd-type-caption text-[var(--wd-muted)] truncate">
-              {mentee.email}
-            </p>
-          </div>
-          <Badge variant="yellow">{mentee.xp.toLocaleString()} XP</Badge>
+        <Link
+          href="/mentees"
+          className="wd-type-caption text-[var(--wd-yellow)] hover:text-[var(--wd-yellow-dark)] transition-colors duration-150"
+        >
+          View all
+        </Link>
+      </div>
+      <div className="mt-6 flex flex-col items-center text-center gap-3">
+        <Link
+          href={`/profile/${mentee.id}`}
+          className="rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--wd-yellow)]"
+        >
+          <Avatar
+            id={mentee.id}
+            name={mentee.name}
+            image={mentee.image}
+            size="xl"
+            className="border-2 border-[var(--wd-yellow)]"
+          />
+        </Link>
+        <div className="min-w-0 w-full">
+          <Link
+            href={`/profile/${mentee.id}`}
+            className="block wd-type-label text-[var(--wd-white)] hover:text-[var(--wd-yellow)] transition-colors duration-150 truncate"
+          >
+            {mentee.name}
+          </Link>
+          <p className="mt-0.5 wd-type-caption text-[var(--wd-muted)] truncate">
+            {mentee.email}
+          </p>
         </div>
-      </Card>
-    </Link>
+        <Badge variant="yellow">{mentee.xp.toLocaleString()} XP</Badge>
+      </div>
+    </Card>
   );
 };
 

@@ -1,20 +1,29 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Users } from "lucide-react";
+import { Upload, UserPlus, Users } from "lucide-react";
 import PageWrapper from "@/components/mentor/layout/PageWrapper";
+import ActionMenu from "@/components/ui/ActionMenu";
+import Avatar from "@/components/ui/Avatar";
 import Table from "@/components/ui/Table";
 import Card from "@/components/ui/Card";
 import Badge from "@/components/ui/Badge";
 import Button from "@/components/ui/Button";
 import Input from "@/components/ui/Input";
 import Select from "@/components/ui/Select";
+import Tabs from "@/components/ui/Tabs";
 import Modal from "@/components/ui/Modal";
 import EmptyState from "@/components/ui/EmptyState";
+import AddMemberModal from "@/components/admin/AddMemberModal";
+import ImportMembersCsvModal from "@/components/admin/ImportMembersCsvModal";
+import ChangeDomainModal from "@/components/admin/ChangeDomainModal";
+import ResetPasswordModal from "@/components/admin/ResetPasswordModal";
 import { useToast } from "@/components/ui/Toast";
 import {
   assignMentorAction,
+  deleteUserAction,
   setUserActiveAction,
   updateUserRoleAction,
 } from "@/features/admin/actions/adminActions";
@@ -32,6 +41,26 @@ function AdminMembersPage({ members = [], mentors = [] }) {
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("ALL");
   const [mentorFilter, setMentorFilter] = useState("ALL");
+  const [activeTab, setActiveTab] = useState("DEV");
+  const [addOpen, setAddOpen] = useState(false);
+  const [csvOpen, setCsvOpen] = useState(false);
+  const [domainUser, setDomainUser] = useState(null);
+  const [resetPasswordUser, setResetPasswordUser] = useState(null);
+
+  const devCount = members.filter((m) => m.domain === "DEV").length;
+  const designCount = members.filter((m) => m.domain === "DESIGN").length;
+  const unassignedCount = members.filter((m) => !m.domain).length;
+
+  const domainTabs = [
+    { value: "DEV", label: `Dev (${devCount})` },
+    { value: "DESIGN", label: `Design (${designCount})` },
+    ...(unassignedCount > 0
+      ? [{ value: "UNASSIGNED", label: `Unassigned (${unassignedCount})` }]
+      : []),
+  ];
+
+  const effectiveTab =
+    activeTab === "UNASSIGNED" && unassignedCount === 0 ? "DEV" : activeTab;
 
   const query = search.trim().toLowerCase();
   const hasFilters =
@@ -44,6 +73,12 @@ function AdminMembersPage({ members = [], mentors = [] }) {
   };
 
   const filteredMembers = members.filter((m) => {
+    const matchesTab =
+      effectiveTab === "DEV"
+        ? m.domain === "DEV"
+        : effectiveTab === "DESIGN"
+          ? m.domain === "DESIGN"
+          : !m.domain;
     const matchesSearch =
       !query ||
       m.name.toLowerCase().includes(query) ||
@@ -56,7 +91,7 @@ function AdminMembersPage({ members = [], mentors = [] }) {
       mentorFilter === "ALL" ||
       (mentorFilter === "UNASSIGNED" && !m.activeMentor) ||
       m.activeMentor?.id === mentorFilter;
-    return matchesSearch && matchesStatus && matchesMentor;
+    return matchesTab && matchesSearch && matchesStatus && matchesMentor;
   });
 
   const openAssignModal = (member) => {
@@ -142,13 +177,20 @@ function AdminMembersPage({ members = [], mentors = [] }) {
       const result =
         type === "promote"
           ? await updateUserRoleAction({ userId: member.id, role: "MENTOR" })
-          : await setUserActiveAction({ userId: member.id, isActive: false });
+          : type === "delete"
+            ? await deleteUserAction({ userId: member.id })
+            : await setUserActiveAction({
+                userId: member.id,
+                isActive: false,
+              });
       if (!result?.ok) {
         const msg =
           result?.error ||
           (type === "promote"
             ? "Failed to promote member."
-            : "Failed to suspend member.");
+            : type === "delete"
+              ? "Failed to delete member."
+              : "Failed to suspend member.");
         setError(msg);
         toast.error(msg, "Error");
         return;
@@ -156,8 +198,14 @@ function AdminMembersPage({ members = [], mentors = [] }) {
       toast.success(
         type === "promote"
           ? `${member.name} promoted to MENTOR`
-          : `${member.name} suspended`,
-        type === "promote" ? "Role Updated" : "Status Updated"
+          : type === "delete"
+            ? `${member.name} deleted`
+            : `${member.name} suspended`,
+        type === "promote"
+          ? "Role Updated"
+          : type === "delete"
+            ? "Member Deleted"
+            : "Status Updated"
       );
       setConfirmAction(null);
       router.refresh();
@@ -165,7 +213,9 @@ function AdminMembersPage({ members = [], mentors = [] }) {
       const msg =
         type === "promote"
           ? "Failed to promote member."
-          : "Failed to suspend member.";
+          : type === "delete"
+            ? "Failed to delete member."
+            : "Failed to suspend member.";
       setError(msg);
       toast.error(msg, "Error");
     } finally {
@@ -179,13 +229,19 @@ function AdminMembersPage({ members = [], mentors = [] }) {
       label: "Member",
       render: (m) => (
         <div className="flex items-center gap-3">
-          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[var(--wd-yellow)]/10 text-[var(--wd-yellow)] wd-type-label">
-            {m.name.charAt(0).toUpperCase()}
-          </div>
+          <Link
+            href={`/profile/${m.id}`}
+            className="shrink-0 rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--wd-yellow)]"
+          >
+            <Avatar id={m.id} name={m.name} image={m.image} size="sm" />
+          </Link>
           <div className="min-w-0">
-            <div className="wd-type-label text-[var(--wd-white)] truncate">
+            <Link
+              href={`/profile/${m.id}`}
+              className="block wd-type-label text-[var(--wd-white)] hover:text-[var(--wd-yellow)] transition-colors duration-150 truncate"
+            >
               {m.name}
-            </div>
+            </Link>
             <div className="wd-type-caption text-[var(--wd-muted)] truncate">
               {m.email}
             </div>
@@ -196,17 +252,17 @@ function AdminMembersPage({ members = [], mentors = [] }) {
     {
       key: "mentor",
       label: "Mentor",
-      render: (m) => (
-        <span
-          className={
-            m.activeMentor
-              ? "text-[var(--wd-white)]"
-              : "text-[var(--wd-muted)]"
-          }
-        >
-          {m.activeMentor ? m.activeMentor.name : "Unassigned"}
-        </span>
-      ),
+      render: (m) =>
+        m.activeMentor ? (
+          <Link
+            href={`/profile/${m.activeMentor.id}`}
+            className="text-[var(--wd-white)] hover:text-[var(--wd-yellow)] transition-colors duration-150"
+          >
+            {m.activeMentor.name}
+          </Link>
+        ) : (
+          <span className="text-[var(--wd-muted)]">Unassigned</span>
+        ),
     },
     {
       key: "xp",
@@ -239,20 +295,13 @@ function AdminMembersPage({ members = [], mentors = [] }) {
       render: (m) => {
         const isRowPending = pendingUserId === m.id;
         return (
-          <div className="flex flex-wrap gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <Button
               variant="secondary"
               disabled={isRowPending || assignPending}
               onClick={() => openAssignModal(m)}
             >
               {m.activeMentor ? "Change Mentor" : "Assign Mentor"}
-            </Button>
-            <Button
-              variant="ghost"
-              disabled={isRowPending}
-              onClick={() => setConfirmAction({ type: "promote", member: m })}
-            >
-              Promote
             </Button>
             {m.isActive ? (
               <Button
@@ -271,6 +320,31 @@ function AdminMembersPage({ members = [], mentors = [] }) {
                 Activate
               </Button>
             )}
+            <ActionMenu
+              disabled={isRowPending}
+              label={`More actions for ${m.name}`}
+              items={[
+                {
+                  label: "Change domain",
+                  onClick: () => setDomainUser(m),
+                },
+                {
+                  label: "Reset password",
+                  onClick: () => setResetPasswordUser(m),
+                },
+                {
+                  label: "Promote",
+                  onClick: () =>
+                    setConfirmAction({ type: "promote", member: m }),
+                },
+                {
+                  label: "Delete member",
+                  variant: "danger",
+                  onClick: () =>
+                    setConfirmAction({ type: "delete", member: m }),
+                },
+              ]}
+            />
           </div>
         );
       },
@@ -281,12 +355,31 @@ function AdminMembersPage({ members = [], mentors = [] }) {
     <PageWrapper
       title="Members"
       subtitle="Manage member mentorship, roles, and access"
+      actions={
+        <>
+          <Button variant="secondary" onClick={() => setCsvOpen(true)}>
+            <Upload size={15} aria-hidden="true" />
+            Import CSV
+          </Button>
+          <Button variant="primary" onClick={() => setAddOpen(true)}>
+            <UserPlus size={15} aria-hidden="true" />
+            Add account
+          </Button>
+        </>
+      }
     >
       {error && (
         <div className="mb-4 rounded-[6px] border border-[var(--wd-danger)]/40 bg-[var(--wd-danger)]/10 p-3 wd-type-body-sm text-[var(--wd-danger)]">
           {error}
         </div>
       )}
+
+      <Tabs
+        tabs={domainTabs}
+        activeTab={effectiveTab}
+        onChange={setActiveTab}
+        className="mb-6"
+      />
 
       <div className="mb-6 grid grid-cols-1 md:grid-cols-4 gap-3">
         <div className="md:col-span-2">
@@ -352,13 +445,24 @@ function AdminMembersPage({ members = [], mentors = [] }) {
           return (
             <Card className="p-4 space-y-3">
               <div className="flex items-start justify-between gap-3">
-                <div className="min-w-0">
-                  <h3 className="wd-type-label text-[var(--wd-white)] truncate">
-                    {m.name}
-                  </h3>
-                  <p className="wd-type-caption text-[var(--wd-muted)] truncate">
-                    {m.email}
-                  </p>
+                <div className="flex items-center gap-3 min-w-0">
+                  <Link
+                    href={`/profile/${m.id}`}
+                    className="shrink-0 rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--wd-yellow)]"
+                  >
+                    <Avatar id={m.id} name={m.name} image={m.image} size="sm" />
+                  </Link>
+                  <div className="min-w-0">
+                    <Link
+                      href={`/profile/${m.id}`}
+                      className="block wd-type-label text-[var(--wd-white)] hover:text-[var(--wd-yellow)] transition-colors duration-150 truncate"
+                    >
+                      {m.name}
+                    </Link>
+                    <p className="wd-type-caption text-[var(--wd-muted)] truncate">
+                      {m.email}
+                    </p>
+                  </div>
                 </div>
                 <Badge status={m.isActive ? "ACTIVE" : "SUSPENDED"} />
               </div>
@@ -366,9 +470,18 @@ function AdminMembersPage({ members = [], mentors = [] }) {
               <div className="grid grid-cols-3 gap-2 rounded-[6px] border border-[var(--wd-gray)] bg-[var(--wd-surface)] p-3 wd-type-caption">
                 <div>
                   <span className="text-[var(--wd-muted)] block">Mentor</span>
-                  <span className="text-[var(--wd-white)] truncate block">
-                    {m.activeMentor ? m.activeMentor.name : "Unassigned"}
-                  </span>
+                  {m.activeMentor ? (
+                    <Link
+                      href={`/profile/${m.activeMentor.id}`}
+                      className="text-[var(--wd-white)] hover:text-[var(--wd-yellow)] truncate block"
+                    >
+                      {m.activeMentor.name}
+                    </Link>
+                  ) : (
+                    <span className="text-[var(--wd-muted)] truncate block">
+                      Unassigned
+                    </span>
+                  )}
                 </div>
                 <div>
                   <span className="text-[var(--wd-muted)] block">XP</span>
@@ -384,22 +497,13 @@ function AdminMembersPage({ members = [], mentors = [] }) {
                 </div>
               </div>
 
-              <div className="flex flex-wrap gap-2 pt-1">
+              <div className="flex flex-wrap items-center gap-2 pt-1">
                 <Button
                   variant="secondary"
                   disabled={isRowPending || assignPending}
                   onClick={() => openAssignModal(m)}
                 >
                   {m.activeMentor ? "Change Mentor" : "Assign Mentor"}
-                </Button>
-                <Button
-                  variant="ghost"
-                  disabled={isRowPending}
-                  onClick={() =>
-                    setConfirmAction({ type: "promote", member: m })
-                  }
-                >
-                  Promote
                 </Button>
                 {m.isActive ? (
                   <Button
@@ -420,6 +524,31 @@ function AdminMembersPage({ members = [], mentors = [] }) {
                     Activate
                   </Button>
                 )}
+                <ActionMenu
+                  disabled={isRowPending}
+                  label={`More actions for ${m.name}`}
+                  items={[
+                    {
+                      label: "Change domain",
+                      onClick: () => setDomainUser(m),
+                    },
+                    {
+                      label: "Reset password",
+                      onClick: () => setResetPasswordUser(m),
+                    },
+                    {
+                      label: "Promote",
+                      onClick: () =>
+                        setConfirmAction({ type: "promote", member: m }),
+                    },
+                    {
+                      label: "Delete member",
+                      variant: "danger",
+                      onClick: () =>
+                        setConfirmAction({ type: "delete", member: m }),
+                    },
+                  ]}
+                />
               </div>
             </Card>
           );
@@ -488,7 +617,9 @@ function AdminMembersPage({ members = [], mentors = [] }) {
         title={
           confirmAction?.type === "promote"
             ? "Promote to Mentor"
-            : "Suspend Member"
+            : confirmAction?.type === "delete"
+              ? "Delete Member"
+              : "Suspend Member"
         }
         maxWidth="max-w-md"
         actions={
@@ -502,14 +633,16 @@ function AdminMembersPage({ members = [], mentors = [] }) {
             </Button>
             <Button
               variant={
-                confirmAction?.type === "suspend" ? "danger" : "primary"
+                confirmAction?.type === "promote" ? "primary" : "danger"
               }
               loading={Boolean(pendingUserId)}
               onClick={handleConfirmSubmit}
             >
               {confirmAction?.type === "promote"
                 ? "Confirm Promote"
-                : "Confirm Suspend"}
+                : confirmAction?.type === "delete"
+                  ? "Confirm Delete"
+                  : "Confirm Suspend"}
             </Button>
           </>
         }
@@ -523,6 +656,15 @@ function AdminMembersPage({ members = [], mentors = [] }) {
               </span>{" "}
               to Mentor? Their current mentor link will be deactivated.
             </>
+          ) : confirmAction?.type === "delete" ? (
+            <>
+              Permanently delete{" "}
+              <span className="font-bold text-[var(--wd-danger)]">
+                {confirmAction?.member?.name}
+              </span>
+              ? This removes their account and all associated records and cannot
+              be undone.
+            </>
           ) : (
             <>
               Suspend{" "}
@@ -534,6 +676,18 @@ function AdminMembersPage({ members = [], mentors = [] }) {
           )}
         </p>
       </Modal>
+      <AddMemberModal open={addOpen} onClose={() => setAddOpen(false)} />
+      <ImportMembersCsvModal open={csvOpen} onClose={() => setCsvOpen(false)} />
+      <ChangeDomainModal
+        key={`domain-${domainUser?.id || "none"}`}
+        user={domainUser}
+        onClose={() => setDomainUser(null)}
+      />
+      <ResetPasswordModal
+        key={`reset-${resetPasswordUser?.id || "none"}`}
+        user={resetPasswordUser}
+        onClose={() => setResetPasswordUser(null)}
+      />
     </PageWrapper>
   );
 }

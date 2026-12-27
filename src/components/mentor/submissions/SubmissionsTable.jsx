@@ -1,6 +1,8 @@
 "use client";
 
+import Link from "next/link";
 import { FileCheck } from "lucide-react";
+import Avatar from "@/components/ui/Avatar";
 import Table from "@/components/ui/Table";
 import Card from "@/components/ui/Card";
 import Badge from "@/components/ui/Badge";
@@ -19,9 +21,25 @@ const SubmissionsTable = ({
       key: "mentee",
       label: "Mentee",
       render: (item) => (
-        <span className="wd-type-label text-[var(--wd-white)]">
-          {item.mentee}
-        </span>
+        <div className="flex items-center gap-2.5">
+          <Link
+            href={`/profile/${item.menteeId}`}
+            className="shrink-0 rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--wd-yellow)]"
+          >
+            <Avatar
+              id={item.menteeId}
+              name={item.mentee}
+              image={item.menteeImage}
+              size="sm"
+            />
+          </Link>
+          <Link
+            href={`/profile/${item.menteeId}`}
+            className="wd-type-label text-[var(--wd-white)] hover:text-[var(--wd-yellow)] transition-colors duration-150 truncate"
+          >
+            {item.mentee}
+          </Link>
+        </div>
       ),
     },
     {
@@ -105,7 +123,13 @@ const SubmissionsTable = ({
               {item.task}
             </h3>
             <p className="mt-0.5 wd-type-caption text-[var(--wd-muted)]">
-              {item.mentee} · Submitted {item.submittedAt}
+              <Link
+                href={`/profile/${item.menteeId}`}
+                className="hover:text-[var(--wd-yellow)] transition-colors duration-150"
+              >
+                {item.mentee}
+              </Link>{" "}
+              · Submitted {item.submittedAt}
             </p>
           </div>
 

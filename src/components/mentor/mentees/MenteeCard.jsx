@@ -1,29 +1,33 @@
 "use client";
 
+import Link from "next/link";
+import Avatar from "@/components/ui/Avatar";
 import Card from "@/components/ui/Card";
 import Badge from "@/components/ui/Badge";
 
 const MenteeCard = ({ mentee }) => {
-  const hasImage = mentee.image && mentee.image !== "#";
-
   return (
     <Card className="p-4 space-y-4">
       <div className="flex items-center gap-3">
-        {hasImage ? (
-          <img
-            src={mentee.image}
-            alt={mentee.name}
-            className="h-12 w-12 rounded-full border border-[var(--wd-yellow)] object-cover shrink-0"
+        <Link
+          href={`/profile/${mentee.id}`}
+          className="shrink-0 rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--wd-yellow)]"
+        >
+          <Avatar
+            id={mentee.id}
+            name={mentee.name}
+            image={mentee.image}
+            size="lg"
+            className="border-[var(--wd-yellow)]"
           />
-        ) : (
-          <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full border border-[var(--wd-yellow)] bg-[var(--wd-surface)] wd-type-label text-[var(--wd-yellow)]">
-            {mentee.name?.charAt(0)?.toUpperCase() || "?"}
-          </div>
-        )}
+        </Link>
         <div className="min-w-0">
-          <h3 className="wd-type-label text-[var(--wd-white)] truncate">
+          <Link
+            href={`/profile/${mentee.id}`}
+            className="block wd-type-label text-[var(--wd-white)] hover:text-[var(--wd-yellow)] transition-colors duration-150 truncate"
+          >
             {mentee.name}
-          </h3>
+          </Link>
           <p className="wd-type-caption text-[var(--wd-muted)] truncate">
             {mentee.email}
           </p>

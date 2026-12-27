@@ -2,21 +2,25 @@
 
 import { useState } from "react";
 import { PageHeader, Card, Input, Button, Badge } from "@/components/ui";
+import { useToast } from "@/components/ui/Toast";
+import { changePasswordAction } from "@/features/settings/actions/settingsActions";
 
-export default function AccountSettingsClient() {
-  const [accountData] = useState({
-    email: "xyz@gmail.com",
-    memberSince: "12 Sep 2025",
-    webndId: "WEB-2025-004",
-    role: "Mentor",
-    status: "Active",
-  });
+const ROLE_LABELS = {
+  ADMIN: "Admin",
+  MENTOR: "Mentor",
+  MEMBER: "Member",
+};
+
+export default function AccountSettingsClient({ account }) {
+  const { toast } = useToast();
 
   const [passwordData, setPasswordData] = useState({
     currentPassword: "",
     newPassword: "",
     confirmPassword: "",
   });
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
 
   const handlePasswordChange = (e) => {
     setPasswordData((prev) => ({
@@ -25,146 +29,149 @@ export default function AccountSettingsClient() {
     }));
   };
 
+  const handlePasswordSubmit = async (e) => {
+    e.preventDefault();
+    setError("");
+
+    if (passwordData.newPassword.length < 8) {
+      setError("New password must be at least 8 characters long.");
+      return;
+    }
+
+    if (passwordData.newPassword !== passwordData.confirmPassword) {
+      setError("New password and confirmation do not match.");
+      return;
+    }
+
+    setLoading(true);
+    try {
+      const result = await changePasswordAction(passwordData);
+      if (!result?.ok) {
+        const msg = result?.error || "Failed to update password.";
+        setError(msg);
+        toast.error(msg, "Error");
+        return;
+      }
+      setPasswordData({
+        currentPassword: "",
+        newPassword: "",
+        confirmPassword: "",
+      });
+      toast.success("Password updated", "Saved");
+    } catch {
+      const msg = "Failed to update password.";
+      setError(msg);
+      toast.error(msg, "Error");
+    } finally {
+      setLoading(false);
+    }
+  };
+
   return (
     <div className="space-y-6">
       <PageHeader
         title="Account Settings"
-        subtitle="Account metadata and credential controls."
-        actions={<Badge variant="warning">Read Only Preview</Badge>}
+        subtitle="View your account details and update your password."
       />
 
-      <Card>
-        <div className="flex items-center justify-between gap-4 mb-5">
-          <h2 className="wd-type-heading text-[var(--wd-yellow)]">
+      <Card className="space-y-5">
+        <div className="flex items-center justify-between gap-4">
+          <h2 className="wd-type-heading text-[var(--wd-white)]">
             Account Information
           </h2>
-          <Badge variant="default">Placeholder Data</Badge>
+          <Badge status={account?.isActive ? "ACTIVE" : "SUSPENDED"} />
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-5">
           <div>
-            <p className="wd-type-label text-[var(--wd-muted)] mb-1">
+            <p className="wd-type-caption text-[var(--wd-muted)] mb-1">
               Email Address
             </p>
-            <p className="wd-type-body text-[var(--wd-white)] font-medium">
-              {accountData.email}
+            <p className="wd-type-body-sm text-[var(--wd-white)] font-medium break-all">
+              {account?.email || "-"}
             </p>
           </div>
 
           <div>
-            <p className="wd-type-label text-[var(--wd-muted)] mb-1">
+            <p className="wd-type-caption text-[var(--wd-muted)] mb-1">Role</p>
+            <p className="wd-type-body-sm text-[var(--wd-white)] font-medium">
+              {ROLE_LABELS[account?.role] || account?.role || "-"}
+            </p>
+          </div>
+
+          <div>
+            <p className="wd-type-caption text-[var(--wd-muted)] mb-1">
               Member Since
             </p>
-            <p className="wd-type-body text-[var(--wd-white)] font-medium">
-              {accountData.memberSince}
-            </p>
-          </div>
-
-          <div>
-            <p className="wd-type-label text-[var(--wd-muted)] mb-1">
-              WebnD ID
-            </p>
-            <p className="wd-type-body text-[var(--wd-white)] font-medium tabular-nums">
-              {accountData.webndId}
-            </p>
-          </div>
-
-          <div>
-            <p className="wd-type-label text-[var(--wd-muted)] mb-1">
-              Account Type
-            </p>
-            <p className="wd-type-body text-[var(--wd-white)] font-medium">
-              {accountData.role}
+            <p className="wd-type-body-sm text-[var(--wd-white)] font-medium">
+              {account?.joinedAt || "-"}
             </p>
           </div>
         </div>
       </Card>
 
-      <Card>
-        <h2 className="wd-type-heading text-[var(--wd-yellow)] mb-4">
+      <Card className="space-y-4">
+        <h2 className="wd-type-heading text-[var(--wd-white)]">
           Change Password
         </h2>
 
-        <div className="space-y-4">
-          <Input
-            label="Current Password"
-            type="password"
-            name="currentPassword"
-            placeholder="Current Password"
-            value={passwordData.currentPassword}
-            onChange={handlePasswordChange}
-            disabled
-          />
+        {!account?.hasPassword ? (
+          <p className="wd-type-body-sm text-[var(--wd-muted)]">
+            Password login is not enabled for this account.
+          </p>
+        ) : (
+          <form onSubmit={handlePasswordSubmit} className="space-y-4">
+            {error && (
+              <div className="rounded-[6px] border border-[var(--wd-danger)]/40 bg-[var(--wd-danger)]/10 p-3 wd-type-body-sm text-[var(--wd-danger)]">
+                {error}
+              </div>
+            )}
 
-          <Input
-            label="New Password"
-            type="password"
-            name="newPassword"
-            placeholder="New Password"
-            value={passwordData.newPassword}
-            onChange={handlePasswordChange}
-            disabled
-          />
+            <Input
+              label="Current Password"
+              type="password"
+              name="currentPassword"
+              required
+              disabled={loading}
+              autoComplete="current-password"
+              placeholder="Current Password"
+              value={passwordData.currentPassword}
+              onChange={handlePasswordChange}
+            />
 
-          <Input
-            label="Confirm New Password"
-            type="password"
-            name="confirmPassword"
-            placeholder="Confirm New Password"
-            value={passwordData.confirmPassword}
-            onChange={handlePasswordChange}
-            disabled
-          />
+            <Input
+              label="New Password"
+              type="password"
+              name="newPassword"
+              required
+              minLength={8}
+              disabled={loading}
+              autoComplete="new-password"
+              placeholder="Minimum 8 characters"
+              value={passwordData.newPassword}
+              onChange={handlePasswordChange}
+            />
 
-          <div className="pt-2 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-            <p className="wd-type-caption text-[var(--wd-muted)]">
-              Password updates require a backend endpoint that is not available yet.
-            </p>
-            <Button type="button" variant="primary" disabled title="Not available yet">
-              Update Password
-            </Button>
-          </div>
-        </div>
-      </Card>
+            <Input
+              label="Confirm New Password"
+              type="password"
+              name="confirmPassword"
+              required
+              minLength={8}
+              disabled={loading}
+              autoComplete="new-password"
+              placeholder="Re-enter new password"
+              value={passwordData.confirmPassword}
+              onChange={handlePasswordChange}
+            />
 
-      <Card>
-        <h2 className="wd-type-heading text-[var(--wd-yellow)] mb-4">
-          Active Sessions
-        </h2>
-
-        <div className="space-y-3">
-          <div className="bg-[var(--wd-surface)] border border-[var(--wd-gray)] rounded-lg p-4">
-            <p className="wd-type-body-sm font-medium text-[var(--wd-white)]">
-              Current Browser Session
-            </p>
-            <p className="wd-type-caption text-[var(--wd-muted)] mt-0.5">
-              Use Danger Zone to sign out from this device.
-            </p>
-          </div>
-
-          <div className="pt-2 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-            <p className="wd-type-caption text-[var(--wd-muted)]">
-              Global session revocation is not implemented yet.
-            </p>
-            <Button type="button" variant="danger" disabled title="Not available yet">
-              Logout All Devices
-            </Button>
-          </div>
-        </div>
-      </Card>
-
-      <Card>
-        <div className="flex items-center justify-between gap-4">
-          <div>
-            <h2 className="wd-type-heading text-[var(--wd-yellow)]">
-              Account Status
-            </h2>
-            <p className="wd-type-body-sm text-[var(--wd-muted)] mt-1">
-              Current standing in the society dashboard
-            </p>
-          </div>
-          <Badge variant="success">{accountData.status}</Badge>
-        </div>
+            <div className="pt-2 flex justify-end">
+              <Button type="submit" variant="primary" loading={loading}>
+                {loading ? "Updating..." : "Update Password"}
+              </Button>
+            </div>
+          </form>
+        )}
       </Card>
     </div>
   );

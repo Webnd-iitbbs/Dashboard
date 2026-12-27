@@ -10,6 +10,7 @@ import {
   ClipboardList,
 } from "lucide-react";
 import PageWrapper from "@/components/mentor/layout/PageWrapper";
+import Avatar from "@/components/ui/Avatar";
 import StatCard from "@/components/ui/StatCard";
 import Card from "@/components/ui/Card";
 import Badge from "@/components/ui/Badge";
@@ -28,8 +29,6 @@ function AdminDashboardPage({ stats }) {
     totalAssignments = 0,
     completedAssignments = 0,
   } = stats || {};
-
-  const topHasImage = topMember?.image && topMember.image !== "#";
 
   return (
     <PageWrapper title="Dashboard" subtitle="Society overview and activity">
@@ -77,51 +76,52 @@ function AdminDashboardPage({ stats }) {
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 mt-6">
         {topMember ? (
-          <Link
-            href="/leaderboard"
-            className="block rounded-[8px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--wd-yellow)]"
-          >
-            <Card className="h-full space-y-4 hover:border-[var(--wd-yellow)]/40">
-              <div className="flex items-center justify-between gap-2">
-                <h2 className="wd-type-heading text-[var(--wd-white)]">
-                  Top Member
-                </h2>
-                <Trophy
-                  size={18}
-                  className="text-[var(--wd-yellow)]"
-                  aria-hidden="true"
-                />
-              </div>
+          <Card className="h-full space-y-4">
+            <div className="flex items-center justify-between gap-2">
+              <h2 className="wd-type-heading text-[var(--wd-white)]">
+                Top Member
+              </h2>
+              <Link
+                href="/leaderboard"
+                className="inline-flex items-center gap-1.5 wd-type-caption text-[var(--wd-yellow)] hover:text-[var(--wd-yellow-dark)] transition-colors duration-150"
+              >
+                <Trophy size={15} aria-hidden="true" />
+                <span>Leaderboard</span>
+              </Link>
+            </div>
 
-              <div className="flex items-center justify-between gap-4 rounded-[6px] border border-[var(--wd-gray)] bg-[var(--wd-surface)] p-4">
-                <div className="flex items-center gap-3 min-w-0">
-                  {topHasImage ? (
-                    <img
-                      src={topMember.image}
-                      alt={topMember.name}
-                      className="h-12 w-12 rounded-full border border-[var(--wd-yellow)] object-cover shrink-0"
-                    />
-                  ) : (
-                    <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full border border-[var(--wd-yellow)] bg-[var(--wd-charcoal)] wd-type-label text-[var(--wd-yellow)]">
-                      {topMember.name?.charAt(0)?.toUpperCase() || "?"}
-                    </div>
-                  )}
-                  <div className="min-w-0">
-                    <p className="wd-type-label text-[var(--wd-white)] truncate">
-                      {topMember.name}
-                    </p>
-                    <p className="wd-type-caption text-[var(--wd-muted)] truncate">
-                      {topMember.email}
-                    </p>
-                  </div>
+            <div className="flex items-center justify-between gap-4 rounded-[6px] border border-[var(--wd-gray)] bg-[var(--wd-surface)] p-4">
+              <div className="flex items-center gap-3 min-w-0">
+                <Link
+                  href={`/profile/${topMember.id}`}
+                  className="shrink-0 rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--wd-yellow)]"
+                >
+                  <Avatar
+                    id={topMember.id}
+                    name={topMember.name}
+                    image={topMember.image}
+                    size="lg"
+                    className="border-[var(--wd-yellow)]"
+                  />
+                </Link>
+                <div className="min-w-0">
+                  <Link
+                    href={`/profile/${topMember.id}`}
+                    className="block wd-type-label text-[var(--wd-white)] hover:text-[var(--wd-yellow)] transition-colors duration-150 truncate"
+                  >
+                    {topMember.name}
+                  </Link>
+                  <p className="wd-type-caption text-[var(--wd-muted)] truncate">
+                    {topMember.email}
+                  </p>
                 </div>
-
-                <Badge variant="yellow" className="shrink-0">
-                  {topMember.xp.toLocaleString()} XP
-                </Badge>
               </div>
-            </Card>
-          </Link>
+
+              <Badge variant="yellow" className="shrink-0">
+                {topMember.xp.toLocaleString()} XP
+              </Badge>
+            </div>
+          </Card>
         ) : (
           <Card className="space-y-4">
             <h2 className="wd-type-heading text-[var(--wd-white)]">

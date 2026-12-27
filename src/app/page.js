@@ -215,15 +215,9 @@ export default function WebnDLanding() {
           <div className="flex items-center gap-2.5 shrink-0">
             <Link
               href="/login"
-              className="inline-flex min-h-[40px] items-center justify-center rounded-[6px] border border-[var(--wd-gray)] bg-[var(--wd-charcoal)] px-4 py-2 wd-type-label text-[var(--wd-white)] hover:bg-[var(--wd-hover)] hover:border-[var(--wd-white)]/30 transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--wd-yellow)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--wd-black)]"
-            >
-              Login
-            </Link>
-            <Link
-              href="/register"
               className="inline-flex min-h-[40px] items-center justify-center rounded-[6px] border border-transparent bg-[var(--wd-yellow)] px-4 py-2 wd-type-label text-[var(--wd-black)] hover:bg-[var(--wd-yellow-dark)] transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--wd-yellow)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--wd-black)]"
             >
-              Register
+              Login
             </Link>
           </div>
         </div>
@@ -295,10 +289,10 @@ export default function WebnDLanding() {
 
             <div className="wd-fade-slide-up flex flex-wrap gap-3">
               <Link
-                href="/register"
+                href="/login"
                 className="inline-flex min-h-[40px] items-center justify-center rounded-[6px] border border-transparent bg-[var(--wd-yellow)] px-4 py-2 wd-type-label text-[var(--wd-black)] hover:bg-[var(--wd-yellow-dark)] transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--wd-yellow)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--wd-black)]"
               >
-                Join the Society
+                Member Login
               </Link>
               <a
                 href="#features"
@@ -738,20 +732,14 @@ export default function WebnDLanding() {
           </h2>
 
           <p className="mx-auto mb-8 max-w-md wd-type-body text-[var(--wd-muted)]">
-            Register for the WebnD member dashboard to get started with tasks,
+            Sign in to the WebnD member dashboard to get started with tasks,
             mentorship, and XP tracking.
           </p>
 
           <div className="flex flex-wrap justify-center gap-3">
             <Link
-              href="/register"
-              className="inline-flex min-h-[40px] items-center justify-center rounded-[6px] border border-transparent bg-[var(--wd-yellow)] px-4 py-2 wd-type-label text-[var(--wd-black)] hover:bg-[var(--wd-yellow-dark)] transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--wd-yellow)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--wd-black)]"
-            >
-              Create Account
-            </Link>
-            <Link
               href="/login"
-              className="inline-flex min-h-[40px] items-center justify-center rounded-[6px] border border-[var(--wd-gray)] bg-[var(--wd-charcoal)] px-4 py-2 wd-type-label text-[var(--wd-white)] hover:bg-[var(--wd-hover)] hover:border-[var(--wd-white)]/30 transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--wd-yellow)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--wd-black)]"
+              className="inline-flex min-h-[40px] items-center justify-center rounded-[6px] border border-transparent bg-[var(--wd-yellow)] px-5 py-2 wd-type-label text-[var(--wd-black)] hover:bg-[var(--wd-yellow-dark)] transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--wd-yellow)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--wd-black)]"
             >
               Sign In
             </Link>
@@ -783,7 +771,6 @@ export default function WebnDLanding() {
               <div className="flex flex-col gap-2.5">
                 {[
                   { label: "Login", href: "/login" },
-                  { label: "Register", href: "/register" },
                   { label: "Dashboard", href: "/dashboard" },
                   { label: "Workflow", href: "#leaderboard" },
                 ].map((l) => (

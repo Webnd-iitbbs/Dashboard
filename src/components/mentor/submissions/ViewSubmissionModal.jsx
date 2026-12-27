@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { Calendar, ExternalLink, User } from "lucide-react";
 import { FaGithub } from "react-icons/fa";
 import Modal from "@/components/ui/Modal";
@@ -53,7 +54,16 @@ const ViewSubmissionModal = ({ open, setOpen, submission, setReview }) => {
           <div className="mt-4 flex flex-col sm:flex-row gap-3 sm:gap-6 wd-type-body-sm text-[var(--wd-muted)]">
             <div className="flex items-center gap-2">
               <User size={16} aria-hidden="true" />
-              <span>{submission.mentee}</span>
+              {submission.menteeId ? (
+                <Link
+                  href={`/profile/${submission.menteeId}`}
+                  className="hover:text-[var(--wd-yellow)] transition-colors duration-150"
+                >
+                  {submission.mentee}
+                </Link>
+              ) : (
+                <span>{submission.mentee}</span>
+              )}
             </div>
             <div className="flex items-center gap-2">
               <Calendar size={16} aria-hidden="true" />

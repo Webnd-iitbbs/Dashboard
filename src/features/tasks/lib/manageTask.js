@@ -631,6 +631,7 @@ export async function fetchMemberAssignments(memberId) {
         createdAt: a.task.createdAt.toISOString(),
         createdAtLabel: formatDateTimeIST(a.task.createdAt),
         xpReward: a.task.xpReward,
+        creatorId: a.task.creator?.id || null,
         creatorName: a.task.creator?.name || "Mentor",
       },
       submission: a.submission

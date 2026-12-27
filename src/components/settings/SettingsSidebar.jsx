@@ -3,9 +3,11 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
-import { LogOut, ArrowLeft, Menu, X } from "lucide-react";
+import { User, KeyRound, LogOut, ArrowLeft, Menu, X } from "lucide-react";
 
 const SETTINGS_LINKS = [
+  { name: "Profile Settings", href: "/settings/profile", icon: User },
+  { name: "Account", href: "/settings/account", icon: KeyRound },
   { name: "Session", href: "/settings/dangerZone", icon: LogOut },
 ];
 

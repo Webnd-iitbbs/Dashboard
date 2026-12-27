@@ -13,6 +13,11 @@ model User {
   email                  String           @unique
   password               String?
   image                  String?
+  bio                    String?
+  githubUrl              String?
+  linkedinUrl            String?
+  domain                 Domain?
+  passwordChangedAt      DateTime?
   createdAt              DateTime         @default(now())
   updatedAt              DateTime         @updatedAt
   isActive               Boolean          @default(true)
@@ -53,6 +58,8 @@ model MentorStudent {
   student   User     @relation("Student", fields: [studentId], references: [id])
 
   @@unique([mentorId, studentId])
+  @@index([studentId])
+  // Partial unique index on ("studentId") WHERE "isActive" = true is defined in SQL migration
 }
 
 model Task {
@@ -68,6 +75,8 @@ model Task {
   xpReward     Int
   creator      User             @relation("TaskCreator", fields: [creatorId], references: [id])
   assignments  TaskAssignment[]
+
+  @@index([creatorId])
 }
 
 model TaskAssignment {
@@ -84,6 +93,7 @@ model TaskAssignment {
   submission  TaskSubmission?
 
   @@unique([taskId, studentId])
+  @@index([studentId])
 }
 
 model TaskSubmission {
@@ -122,6 +132,11 @@ enum UserRole {
   ADMIN
   MEMBER
   MENTOR
+}
+
+enum Domain {
+  DEV
+  DESIGN
 }
 
 enum MentorRequestStatus {

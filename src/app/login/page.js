@@ -2,7 +2,6 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import Link from "next/link";
 import { Eye, EyeOff, AlertCircle } from "lucide-react";
 import { loginUser } from "@/features/auth/actions/login";
 import SplashCursor from "@/components/animations/SplashCursor";
@@ -215,14 +214,9 @@ export default function LoginForm() {
                 </button>
               </div>
               <div className="mt-2 flex justify-end">
-                <button
-                  type="button"
-                  disabled
-                  title="Password reset is not available yet"
-                  className="wd-type-caption text-[var(--wd-muted)] opacity-60 cursor-not-allowed"
-                >
-                  Forgot password? (contact admin)
-                </button>
+                <span className="wd-type-caption text-[var(--wd-muted)]">
+                  Forgot password? Contact an admin
+                </span>
               </div>
             </div>
 
@@ -236,14 +230,8 @@ export default function LoginForm() {
             </Button>
           </form>
 
-          <p className="mt-6 text-center wd-type-body-sm text-[var(--wd-muted)]">
-            Don&apos;t have an account?{" "}
-            <Link
-              href="/register"
-              className="font-bold text-[var(--wd-yellow)] hover:text-[var(--wd-yellow-dark)] transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--wd-yellow)] rounded-[4px]"
-            >
-              Create one
-            </Link>
+          <p className="mt-6 text-center wd-type-caption text-[var(--wd-muted)]">
+            Accounts are provisioned by WebnD admins.
           </p>
         </div>
       </main>

@@ -69,18 +69,9 @@ const MentorTasksPage = ({ mentorTasks = [], mentees = [] }) => {
       title="Tasks"
       subtitle="Manage mentee assignments"
       actions={
-        <>
-          <Button
-            variant="secondary"
-            disabled
-            title="Competitions API is not available yet"
-          >
-            Create Competition
-          </Button>
-          <Button variant="primary" onClick={() => setTaskModal(true)}>
-            Assign Task
-          </Button>
-        </>
+        <Button variant="primary" onClick={() => setTaskModal(true)}>
+          Assign Task
+        </Button>
       }
     >
       {error && (

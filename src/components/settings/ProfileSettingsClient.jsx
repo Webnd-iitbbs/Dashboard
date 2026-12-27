@@ -1,205 +1,235 @@
 "use client";
 
 import { useState } from "react";
-import Image from "next/image";
-import { PageHeader, Card, Input, Textarea, Select, Button, Badge } from "@/components/ui";
+import { useRouter } from "next/navigation";
+import { Shuffle } from "lucide-react";
+import {
+  Avatar,
+  PageHeader,
+  Card,
+  Input,
+  Textarea,
+  Button,
+} from "@/components/ui";
+import { useToast } from "@/components/ui/Toast";
+import {
+  buildAvatarUrl,
+  getInitialAvatarChoices,
+  resolveAvatarUrl,
+} from "@/lib/avatar";
+import { updateProfileAction } from "@/features/settings/actions/settingsActions";
 
-const POSITION_OPTIONS = [
-  { value: "", label: "Select Position" },
-  { value: "Mentee", label: "Mentee" },
-  { value: "Mentor", label: "Mentor" },
-  { value: "Core Member", label: "Core Member" },
-  { value: "Development Lead", label: "Development Lead" },
-  { value: "Design Lead", label: "Design Lead" },
-  { value: "Management Lead", label: "Management Lead" },
-];
+function generateShuffledChoices(selectedUrl, count = 12) {
+  const choices = [];
+  if (selectedUrl) {
+    choices.push(selectedUrl);
+  }
+  while (choices.length < count) {
+    const seed = `av-${Math.random().toString(36).slice(2, 10)}${Math.random()
+      .toString(36)
+      .slice(2, 6)}`;
+    const url = buildAvatarUrl(seed);
+    if (url && !choices.includes(url)) {
+      choices.push(url);
+    }
+  }
+  return choices;
+}
 
-const DOMAIN_OPTIONS = [
-  { value: "", label: "Select Domain" },
-  { value: "Web Development", label: "Web Development" },
-  { value: "UI/UX Design", label: "UI/UX Design" },
-  { value: "Graphic Design", label: "Graphic Design" },
-  { value: "AI/ML", label: "AI/ML" },
-  { value: "Competitive Programming", label: "Competitive Programming" },
-];
+export default function ProfileSettingsClient({ user }) {
+  const router = useRouter();
+  const { toast } = useToast();
 
-const EXPERTISE_OPTIONS = [
-  { value: "", label: "Select Expertise" },
-  { value: "Frontend Development", label: "Frontend Development" },
-  { value: "Backend Development", label: "Backend Development" },
-  { value: "UI/UX Design", label: "UI/UX Design" },
-  { value: "Graphic Design", label: "Graphic Design" },
-  { value: "AI/ML", label: "AI/ML" },
-  { value: "Content Writing", label: "Content Writing" },
-  { value: "Video Editing", label: "Video Editing" },
-];
-
-export default function ProfileSettingsClient() {
-  const [formData, setFormData] = useState({
-    name: "",
-    role: "",
-    position: "",
-    bio: "",
-    domain: "",
-    expertise: "",
-    github: "",
-    linkedin: "",
+  const initialImage = resolveAvatarUrl({
+    image: user?.image,
+    id: user?.id,
+    name: user?.name,
   });
 
+  const [formData, setFormData] = useState({
+    name: user?.name || "",
+    bio: user?.bio || "",
+    githubUrl: user?.githubUrl || "",
+    linkedinUrl: user?.linkedinUrl || "",
+    image: initialImage || "",
+  });
+
+  const [choices, setChoices] = useState(() =>
+    getInitialAvatarChoices(user?.id, initialImage, 12)
+  );
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
+
   const handleChange = (e) => {
+    const { name, value } = e.target;
     setFormData((prev) => ({
       ...prev,
-      [e.target.name]: e.target.value,
+      [name]: value,
     }));
   };
 
-  const fields = [
-    formData.name,
-    formData.role,
-    formData.position,
-    formData.bio,
-    formData.domain,
-    formData.expertise,
-    formData.github,
-    formData.linkedin,
-  ];
-  const completedFields = fields.filter(Boolean).length;
-  const completion = (completedFields / fields.length) * 100;
+  const handleShuffle = () => {
+    setChoices(generateShuffledChoices(formData.image, 12));
+  };
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    setError("");
+    setLoading(true);
+    try {
+      const result = await updateProfileAction(formData);
+      if (!result?.ok) {
+        const msg = result?.error || "Failed to update profile.";
+        setError(msg);
+        toast.error(msg, "Error");
+        return;
+      }
+      toast.success("Profile updated", "Saved");
+      router.refresh();
+    } catch {
+      const msg = "Failed to update profile.";
+      setError(msg);
+      toast.error(msg, "Error");
+    } finally {
+      setLoading(false);
+    }
+  };
 
   return (
     <div className="space-y-6">
       <PageHeader
         title="Profile Settings"
-        subtitle="Preview profile settings. Profile editing requires a backend API endpoint that is not wired yet."
-        actions={<Badge variant="warning">Preview Only</Badge>}
+        subtitle="Update your name, avatar, bio, and profile links."
       />
 
-      <Card className="space-y-6">
-        <div className="bg-[var(--wd-surface)] border border-[var(--wd-gray)] rounded-lg p-4">
-          <div className="flex justify-between items-center mb-2">
-            <span className="wd-type-label text-[var(--wd-muted)]">
-              Profile Completion
-            </span>
-            <span className="wd-type-label text-[var(--wd-yellow)] tabular-nums">
-              {completion.toFixed(0)}%
-            </span>
+      <Card>
+        <form onSubmit={handleSubmit} className="space-y-6">
+          {error && (
+            <div className="rounded-[6px] border border-[var(--wd-danger)]/40 bg-[var(--wd-danger)]/10 p-3 wd-type-body-sm text-[var(--wd-danger)]">
+              {error}
+            </div>
+          )}
+
+          <div className="space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-4">
+              <div className="flex items-center gap-4">
+                <Avatar
+                  id={user?.id}
+                  name={formData.name || user?.name}
+                  image={formData.image}
+                  size="xl"
+                  className="border-2 border-[var(--wd-yellow)]"
+                />
+                <div>
+                  <h2 className="wd-type-label text-[var(--wd-white)]">
+                    Avatar
+                  </h2>
+                  <p className="wd-type-caption text-[var(--wd-muted)]">
+                    Pick one of the avatars below or shuffle for new options.
+                  </p>
+                </div>
+              </div>
+
+              <Button
+                type="button"
+                variant="secondary"
+                onClick={handleShuffle}
+                disabled={loading}
+              >
+                <Shuffle size={15} aria-hidden="true" />
+                Shuffle
+              </Button>
+            </div>
+
+            <div className="grid grid-cols-4 sm:grid-cols-6 gap-3">
+              {choices.map((url) => {
+                const selected = formData.image === url;
+                return (
+                  <button
+                    key={url}
+                    type="button"
+                    disabled={loading}
+                    onClick={() =>
+                      setFormData((prev) => ({ ...prev, image: url }))
+                    }
+                    aria-pressed={selected}
+                    aria-label="Select avatar"
+                    className={`flex items-center justify-center rounded-[8px] border p-2 transition-colors duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--wd-yellow)] disabled:opacity-50 ${
+                      selected
+                        ? "border-[var(--wd-yellow)] bg-[var(--wd-yellow)]/10"
+                        : "border-[var(--wd-gray)] bg-[var(--wd-surface)] hover:border-[var(--wd-yellow)]/40"
+                    }`}
+                  >
+                    <Avatar
+                      id={user?.id}
+                      name={formData.name || user?.name}
+                      image={url}
+                      size="lg"
+                    />
+                  </button>
+                );
+              })}
+            </div>
           </div>
 
-          <div className="h-2.5 bg-[var(--wd-gray)] rounded-full overflow-hidden">
-            <div
-              className="h-full bg-[var(--wd-yellow)] transition-all duration-300 motion-reduce:transition-none"
-              style={{ width: `${completion}%` }}
-            />
-          </div>
-        </div>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+            <div className="md:col-span-2">
+              <Input
+                label="Full Name"
+                type="text"
+                name="name"
+                required
+                maxLength={100}
+                disabled={loading}
+                value={formData.name}
+                onChange={handleChange}
+                placeholder="Your full name"
+              />
+            </div>
 
-        <div className="flex flex-wrap items-center gap-5">
-          <Image
-            src="/default.svg"
-            alt="Profile avatar"
-            className="rounded-full object-cover border-2 border-[var(--wd-yellow)] bg-[var(--wd-surface)]"
-            width={72}
-            height={72}
-          />
-
-          <div className="space-y-1.5">
-            <Button
-              type="button"
-              variant="secondary"
-              disabled
-              title="Avatar upload API is not available yet"
-            >
-              Change Photo
-            </Button>
-            <p className="wd-type-caption text-[var(--wd-muted)]">
-              Avatar upload is currently unavailable.
-            </p>
-          </div>
-        </div>
-
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-          <Input
-            label="Full Name"
-            type="text"
-            name="name"
-            value={formData.name}
-            onChange={handleChange}
-            placeholder="Your full name"
-          />
-
-          <Input
-            label="Role"
-            type="text"
-            name="role"
-            value={formData.role}
-            onChange={handleChange}
-            placeholder="Member / Mentor"
-          />
-
-          <Select
-            label="Society Position"
-            name="position"
-            value={formData.position}
-            onChange={handleChange}
-            options={POSITION_OPTIONS}
-          />
-
-          <Select
-            label="Domain"
-            name="domain"
-            value={formData.domain}
-            onChange={handleChange}
-            options={DOMAIN_OPTIONS}
-          />
-
-          <Select
-            label="Expertise"
-            name="expertise"
-            value={formData.expertise}
-            onChange={handleChange}
-            options={EXPERTISE_OPTIONS}
-          />
-
-          <Input
-            label="GitHub"
-            type="url"
-            name="github"
-            value={formData.github}
-            onChange={handleChange}
-            placeholder="https://github.com/username"
-          />
-
-          <div className="md:col-span-2">
             <Input
-              label="LinkedIn"
+              label="GitHub URL"
               type="url"
-              name="linkedin"
-              value={formData.linkedin}
+              name="githubUrl"
+              disabled={loading}
+              value={formData.githubUrl}
+              onChange={handleChange}
+              placeholder="https://github.com/username"
+            />
+
+            <Input
+              label="LinkedIn URL"
+              type="url"
+              name="linkedinUrl"
+              disabled={loading}
+              value={formData.linkedinUrl}
               onChange={handleChange}
               placeholder="https://linkedin.com/in/username"
             />
+
+            <div className="md:col-span-2 space-y-1.5">
+              <Textarea
+                label="Bio"
+                rows={4}
+                name="bio"
+                maxLength={200}
+                disabled={loading}
+                value={formData.bio}
+                onChange={handleChange}
+                placeholder="Tell members and mentors about what you build..."
+              />
+              <p className="text-right wd-type-caption text-[var(--wd-muted)] tabular-nums">
+                {formData.bio.length}/200
+              </p>
+            </div>
           </div>
 
-          <div className="md:col-span-2">
-            <Textarea
-              label="Bio"
-              rows={4}
-              name="bio"
-              value={formData.bio}
-              onChange={handleChange}
-              placeholder="Tell members and mentors about what you build..."
-            />
+          <div className="pt-4 border-t border-[var(--wd-gray)] flex justify-end">
+            <Button type="submit" variant="primary" loading={loading}>
+              {loading ? "Saving..." : "Save Changes"}
+            </Button>
           </div>
-        </div>
-
-        <div className="pt-4 border-t border-[var(--wd-gray)] flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-          <p className="wd-type-caption text-[var(--wd-muted)]">
-            Profile persistence API is not implemented yet.
-          </p>
-          <Button type="button" variant="primary" disabled title="Not available yet">
-            Save Changes
-          </Button>
-        </div>
+        </form>
       </Card>
     </div>
   );

@@ -35,7 +35,8 @@ const MemberDashboardPage = ({
   const completedCount = assignedTasks.filter(
     (t) => t.status === "COMPLETED"
   ).length;
-  const mentorName = data?.studentLinks?.[0]?.mentor?.name || "Unassigned";
+  const mentor = data?.studentLinks?.[0]?.mentor || null;
+  const mentorName = mentor?.name || "Unassigned";
 
   return (
     <PageWrapper
@@ -82,7 +83,7 @@ const MemberDashboardPage = ({
                 : "Not assigned yet"
             }
             icon={Users}
-            href="/profile"
+            href={mentor ? `/profile/${mentor.id}` : "/profile"}
           />
         </div>
 

@@ -2,6 +2,7 @@ import { UserX } from "lucide-react";
 import { requireAuth } from "@/features/auth/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { getLeaderboard } from "@/features/leaderboard/getLeaderboard";
+import { formatDateIST } from "@/lib/date";
 import PageWrapper from "@/components/mentor/layout/PageWrapper";
 import EmptyState from "@/components/ui/EmptyState";
 import ProfileCard from "@/components/profile/ProfileCard.jsx";
@@ -22,6 +23,11 @@ const MemberProfilePage = async () => {
       role: true,
       xp: true,
       image: true,
+      bio: true,
+      githubUrl: true,
+      linkedinUrl: true,
+      domain: true,
+      createdAt: true,
       assignedTasks: {
         select: {
           id: true,
@@ -185,11 +191,15 @@ const MemberProfilePage = async () => {
   }
 
   const mentor = user.studentLinks?.[0]?.mentor || null;
+  const profileUser = {
+    ...user,
+    joinedAt: formatDateIST(user.createdAt),
+  };
 
   return (
     <PageWrapper title="Profile" subtitle="Your WebnD profile and activity">
       <div className="space-y-6">
-        <ProfileCard user={user} rank={rankValue} />
+        <ProfileCard user={profileUser} rank={rankValue} />
         <StatsGrid stats={stats} />
         {user.role === "MEMBER" && mentor && <MentorCard mentor={mentor} />}
         <Leaderboard leaderboard={leaderboardData} userId={user.id} />

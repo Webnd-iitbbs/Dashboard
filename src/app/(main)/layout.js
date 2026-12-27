@@ -5,7 +5,12 @@ const SidebarLayout = async ({ children }) => {
     const user = await requireAuth();
 
     return (
-        <SidebarShell name={user.name} role={user.role}>
+        <SidebarShell
+            userId={user.id}
+            name={user.name}
+            role={user.role}
+            image={user.image}
+        >
             {children}
         </SidebarShell>
     );

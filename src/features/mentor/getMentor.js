@@ -81,6 +81,7 @@ export async function getMentorTasks(mentorId) {
         select: {
           id: true,
           name: true,
+          image: true,
         },
       },
       task: {
@@ -111,6 +112,7 @@ export async function getMentorTasks(mentorId) {
     taskId: a.task.id,
     menteeId: a.student.id,
     mentee: a.student.name,
+    menteeImage: a.student.image,
     title: a.task.title,
     topic: a.task.techStack || "-",
     xpReward: a.task.xpReward,
@@ -150,6 +152,7 @@ export async function getMentorSubmissions(mentorId) {
           id: true,
           name: true,
           email: true,
+          image: true,
         },
       },
       task: {
@@ -189,6 +192,7 @@ export async function getMentorSubmissions(mentorId) {
       status: a.status,
       menteeId: a.student.id,
       mentee: a.student.name,
+      menteeImage: a.student.image,
       task: a.task.title,
       xpReward: a.task.xpReward,
       submittedAt: formatDateTimeIST(a.submittedAt),
@@ -251,6 +255,7 @@ export async function getMentorDashboardData(mentorId) {
         status: true,
         student: {
           select: {
+            id: true,
             name: true,
           },
         },
@@ -280,6 +285,7 @@ export async function getMentorDashboardData(mentorId) {
     .map((a) => ({
       id: a.id,
       title: a.task.title,
+      menteeId: a.student.id,
       mentee: a.student.name,
       status: a.status,
       deadlineLabel: formatDateTimeIST(a.task.deadline),

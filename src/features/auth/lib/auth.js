@@ -23,10 +23,20 @@ export async function getCurrentUser() {
       xp: true,
       image: true,
       isActive: true,
+      passwordChangedAt: true,
     },
   });
 
   if (!user || !user.isActive) {
+    return null;
+  }
+
+  const dbPasswordChangedAt = user.passwordChangedAt
+    ? user.passwordChangedAt.toISOString()
+    : null;
+  const sessionPasswordChangedAt = session.user.passwordChangedAt ?? null;
+
+  if (sessionPasswordChangedAt !== dbPasswordChangedAt) {
     return null;
   }
 

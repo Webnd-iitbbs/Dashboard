@@ -7,6 +7,84 @@ import { getMentorDashboardData } from "@/features/mentor/getMentor";
 import { formatDateTimeIST } from "@/lib/date";
 import { prisma } from "@/lib/prisma";
 
+async function getMemberDashboardData(userId) {
+  const nowMs = Date.now();
+  const [member, leaderboard] = await Promise.all([
+    prisma.user.findUnique({
+      where: {
+        id: userId,
+      },
+      select: {
+        id: true,
+        studentLinks: {
+          where: {
+            isActive: true,
+            mentor: {
+              isActive: true,
+            },
+          },
+          select: {
+            id: true,
+            mentor: {
+              select: {
+                id: true,
+                name: true,
+                email: true,
+              },
+            },
+          },
+        },
+        assignedTasks: {
+          select: {
+            id: true,
+            status: true,
+            task: {
+              select: {
+                id: true,
+                title: true,
+                deadline: true,
+                xpReward: true,
+              },
+            },
+          },
+          orderBy: {
+            task: {
+              deadline: "asc",
+            },
+          },
+        },
+      },
+    }),
+    getLeaderboard(),
+  ]);
+
+  const rankIndex = leaderboard.findIndex((entry) => entry.id === userId);
+  const rank = rankIndex >= 0 ? `#${rankIndex + 1}` : "N/A";
+
+  const upcomingDeadlines = (member?.assignedTasks || [])
+    .filter(
+      (a) =>
+        (a.status === "PENDING" || a.status === "REJECTED") &&
+        a.task.deadline &&
+        a.task.deadline.getTime() >= nowMs
+    )
+    .slice(0, 3)
+    .map((a) => ({
+      id: a.id,
+      title: a.task.title,
+      status: a.status,
+      xpReward: a.task.xpReward,
+      deadlineLabel: formatDateTimeIST(a.task.deadline),
+    }));
+
+  return {
+    member,
+    rank,
+    totalRanked: leaderboard.length,
+    upcomingDeadlines,
+  };
+}
+
 export default async function DashboardPage() {
   const user = await requireAuth();
 
@@ -70,74 +148,8 @@ export default async function DashboardPage() {
     return <MentorDashboardPage data={mentorData} />;
   }
 
-  const [member, leaderboard] = await Promise.all([
-    prisma.user.findUnique({
-      where: {
-        id: user.id,
-      },
-      select: {
-        id: true,
-        studentLinks: {
-          where: {
-            isActive: true,
-            mentor: {
-              isActive: true,
-            },
-          },
-          select: {
-            id: true,
-            mentor: {
-              select: {
-                id: true,
-                name: true,
-                email: true,
-              },
-            },
-          },
-        },
-        assignedTasks: {
-          select: {
-            id: true,
-            status: true,
-            task: {
-              select: {
-                id: true,
-                title: true,
-                deadline: true,
-                xpReward: true,
-              },
-            },
-          },
-          orderBy: {
-            task: {
-              deadline: "asc",
-            },
-          },
-        },
-      },
-    }),
-    getLeaderboard(),
-  ]);
-
-  const rankIndex = leaderboard.findIndex((entry) => entry.id === user.id);
-  const rank = rankIndex >= 0 ? `#${rankIndex + 1}` : "N/A";
-
-  const nowMs = Date.now();
-  const upcomingDeadlines = (member?.assignedTasks || [])
-    .filter(
-      (a) =>
-        (a.status === "PENDING" || a.status === "REJECTED") &&
-        a.task.deadline &&
-        a.task.deadline.getTime() >= nowMs
-    )
-    .slice(0, 3)
-    .map((a) => ({
-      id: a.id,
-      title: a.task.title,
-      status: a.status,
-      xpReward: a.task.xpReward,
-      deadlineLabel: formatDateTimeIST(a.task.deadline),
-    }));
+  const { member, rank, totalRanked, upcomingDeadlines } =
+    await getMemberDashboardData(user.id);
 
   const safeUser = {
     id: user.id,
@@ -151,7 +163,7 @@ export default async function DashboardPage() {
       user={safeUser}
       data={member}
       rank={rank}
-      totalRanked={leaderboard.length}
+      totalRanked={totalRanked}
       upcomingDeadlines={upcomingDeadlines}
     />
   );

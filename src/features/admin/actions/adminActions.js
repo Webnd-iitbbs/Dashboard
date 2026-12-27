@@ -576,6 +576,17 @@ export async function deleteUserAction(payload) {
         throw new AppError("User not found");
       }
 
+      const createdTask = await tx.task.findFirst({
+        where: { creatorId: userId },
+        select: { id: true },
+      });
+
+      if (createdTask) {
+        throw new AppError(
+          "This user has created tasks, so deleting them would erase member history. Suspend them instead."
+        );
+      }
+
       if (target.role !== "MEMBER" && target.role !== "MENTOR") {
         throw new AppError("Can only delete members and mentors");
       }
@@ -611,20 +622,12 @@ export async function deleteUserAction(payload) {
 
       await tx.taskSubmission.deleteMany({
         where: {
-          assignment: {
-            OR: [{ studentId: userId }, { task: { creatorId: userId } }],
-          },
+          assignment: { studentId: userId },
         },
       });
 
       await tx.taskAssignment.deleteMany({
-        where: {
-          OR: [{ studentId: userId }, { task: { creatorId: userId } }],
-        },
-      });
-
-      await tx.task.deleteMany({
-        where: { creatorId: userId },
+        where: { studentId: userId },
       });
 
       await tx.user.delete({

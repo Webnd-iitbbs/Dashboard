@@ -504,8 +504,8 @@ function AdminMentorsPage({ mentors = [] }) {
               <span className="font-bold text-[var(--wd-danger)]">
                 {confirmAction?.mentor?.name}
               </span>
-              ? This removes their account and all associated records and cannot
-              be undone.
+              ? This removes their account and their own assignments and
+              submissions, and cannot be undone.
             </>
           ) : (
             <>

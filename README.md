@@ -16,9 +16,11 @@ bun dev
 
 Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
 
-## Promoting the First Admin
+## User Accounts & Promoting an Admin
 
-Register a user normally through `/register`, then promote that existing user to `ADMIN` from the command line:
+Public sign-up is disabled; admins create member accounts from the **Members** page (individually or via CSV import).
+
+To promote an existing user to `ADMIN` from the command line:
 
 ```bash
 node scripts/make-admin.mjs user@example.com

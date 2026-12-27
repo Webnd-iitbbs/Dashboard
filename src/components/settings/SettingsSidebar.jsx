@@ -3,23 +3,10 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
-import {
-  User,
-  Bell,
-  Shield,
-  KeyRound,
-  AlertTriangle,
-  ArrowLeft,
-  Menu,
-  X,
-} from "lucide-react";
+import { LogOut, ArrowLeft, Menu, X } from "lucide-react";
 
 const SETTINGS_LINKS = [
-  { name: "Profile Settings", href: "/settings/profile", icon: User },
-  { name: "Notifications", href: "/settings/notifications", icon: Bell },
-  { name: "Privacy", href: "/settings/privacy", icon: Shield },
-  { name: "Account", href: "/settings/account", icon: KeyRound },
-  { name: "Danger Zone", href: "/settings/dangerZone", icon: AlertTriangle },
+  { name: "Session", href: "/settings/dangerZone", icon: LogOut },
 ];
 
 export default function SettingsSidebar() {
@@ -90,7 +77,6 @@ export default function SettingsSidebar() {
           {SETTINGS_LINKS.map((link) => {
             const Icon = link.icon;
             const active = pathname === link.href;
-            const isDanger = link.href === "/settings/dangerZone";
             return (
               <Link
                 key={link.href}
@@ -98,11 +84,7 @@ export default function SettingsSidebar() {
                 onClick={() => setIsOpen(false)}
                 className={`min-h-[40px] flex items-center gap-3 px-3.5 py-2.5 rounded-lg text-sm transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--wd-yellow)] ${
                   active
-                    ? isDanger
-                      ? "bg-[var(--wd-danger)]/10 text-[var(--wd-danger)] border-l-2 border-[var(--wd-danger)] font-semibold"
-                      : "bg-[var(--wd-yellow)]/8 text-[var(--wd-yellow)] border-l-2 border-[var(--wd-yellow)] font-semibold"
-                    : isDanger
-                    ? "text-[var(--wd-danger)] hover:bg-[var(--wd-danger)]/10"
+                    ? "bg-[var(--wd-yellow)]/8 text-[var(--wd-yellow)] border-l-2 border-[var(--wd-yellow)] font-semibold"
                     : "text-[var(--wd-white)] hover:bg-[var(--wd-hover)]"
                 }`}
               >

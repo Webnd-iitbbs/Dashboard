@@ -1,56 +1,60 @@
-import { Star, Users, ClipboardCheck, Trophy } from "lucide-react";
-import ActivityFeed from "@/components/mentor/dashboard/ActivityFeed";
-import CompetitionCard from "@/components/mentor/dashboard/CompetitionCard";
-import DashboardCard from "@/components/mentor/dashboard/DashboardCard";
+import { Users, ClipboardCheck, ClipboardList } from "lucide-react";
 import PageWrapper from "@/components/mentor/layout/PageWrapper";
+import StatCard from "@/components/ui/StatCard";
 import TopMenteeCard from "@/components/mentor/dashboard/TopMenteeCard";
 import UpcomingDeadlines from "@/components/mentor/dashboard/UpcomingDeadlines";
 
-const MentorDashboardPage = () => {
+const MentorDashboardPage = ({ data }) => {
+  const {
+    activeMenteesCount = 0,
+    pendingReviewsCount = 0,
+    openTasksCount = 0,
+    totalTasksCount = 0,
+    topMentee = null,
+    upcomingDeadlines = [],
+  } = data || {};
+
   return (
     <PageWrapper
       title="Dashboard"
       subtitle="Overview of your mentorship activities"
     >
-      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
-        <DashboardCard
-          title="Total XP"
-          value="12,580"
-          subtitle="+1200 this month"
-          icon={Star}
-        />
-        <DashboardCard
-          title="Mentees"
-          value="24"
-          subtitle="Currently assigned"
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <StatCard
+          label="Active Mentees"
+          value={activeMenteesCount}
+          context={
+            activeMenteesCount === 0 ? "No active mentees" : "Currently assigned"
+          }
           icon={Users}
+          href="/mentees"
+          accent
         />
-        <DashboardCard
-          title="Pending Reviews"
-          value="3"
-          subtitle="Need evaluation"
+        <StatCard
+          label="Pending Reviews"
+          value={pendingReviewsCount}
+          context={
+            pendingReviewsCount === 0 ? "All caught up" : "Need evaluation"
+          }
           icon={ClipboardCheck}
+          href="/submissions"
+          accent
         />
-        <DashboardCard
-          title="Rank"
-          value="#4"
-          subtitle="Among mentors"
-          icon={Trophy}
+        <StatCard
+          label="Open Tasks"
+          value={openTasksCount}
+          context={`${totalTasksCount} total assignments`}
+          icon={ClipboardList}
+          href="/tasks"
+          accent
         />
       </div>
 
       <div className="grid grid-cols-1 xl:grid-cols-3 gap-4 mt-6">
         <div className="xl:col-span-2">
-          <ActivityFeed />
+          <UpcomingDeadlines tasks={upcomingDeadlines} />
         </div>
-        <TopMenteeCard />
-      </div>
-
-      <div className="grid grid-cols-1 xl:grid-cols-3 gap-4 mt-6">
-        <div className="xl:col-span-2">
-          <UpcomingDeadlines />
-        </div>
-        <CompetitionCard />
+        <TopMenteeCard mentee={topMentee} />
       </div>
     </PageWrapper>
   );

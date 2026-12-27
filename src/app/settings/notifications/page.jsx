@@ -1,7 +1,7 @@
 import { requireAuth } from "@/features/auth/lib/auth";
-import NotificationSettingsClient from "@/components/settings/NotificationSettingsClient";
+import { redirect } from "next/navigation";
 
 export default async function NotificationSettingsPage() {
   await requireAuth();
-  return <NotificationSettingsClient />;
+  redirect("/settings/dangerZone");
 }

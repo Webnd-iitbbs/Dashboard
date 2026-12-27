@@ -1,6 +1,6 @@
-import { ExternalLink } from "lucide-react";
 import Card from "@/components/ui/Card";
 import Badge from "@/components/ui/Badge";
+import Button from "@/components/ui/Button";
 
 export default function ProfileCard({ user, rank }) {
   if (!user) return null;
@@ -31,10 +31,6 @@ export default function ProfileCard({ user, rank }) {
     : isMentor
       ? "Guiding members, reviewing task submissions, and providing technical architecture insights."
       : "WebnD developer working on building projects, earning XP, and leveling up development skills.";
-
-  const slug = user.name.toLowerCase().replace(/\s+/g, "");
-  const githubUrl = `https://github.com/${slug}`;
-  const linkedinUrl = `https://linkedin.com/in/${slug}`;
 
   return (
     <Card className="space-y-6">
@@ -99,25 +95,25 @@ export default function ProfileCard({ user, rank }) {
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-        <a
-          href={githubUrl}
-          target="_blank"
-          rel="noreferrer"
-          className="flex min-h-[40px] items-center justify-center gap-2 rounded-full border border-[var(--wd-gray)] bg-[var(--wd-surface)] px-4 py-2 wd-type-label text-[var(--wd-white)] hover:bg-[var(--wd-hover)] hover:border-[var(--wd-yellow)]/40 transition-colors duration-150"
+        <Button
+          type="button"
+          variant="secondary"
+          disabled
+          title="Coming soon"
+          className="w-full bg-[var(--wd-surface)]"
         >
-          <span>GitHub</span>
-          <ExternalLink size={14} aria-hidden="true" />
-        </a>
+          GitHub
+        </Button>
 
-        <a
-          href={linkedinUrl}
-          target="_blank"
-          rel="noreferrer"
-          className="flex min-h-[40px] items-center justify-center gap-2 rounded-full border border-[var(--wd-gray)] bg-[var(--wd-surface)] px-4 py-2 wd-type-label text-[var(--wd-white)] hover:bg-[var(--wd-hover)] hover:border-[var(--wd-yellow)]/40 transition-colors duration-150"
+        <Button
+          type="button"
+          variant="secondary"
+          disabled
+          title="Coming soon"
+          className="w-full bg-[var(--wd-surface)]"
         >
-          <span>LinkedIn</span>
-          <ExternalLink size={14} aria-hidden="true" />
-        </a>
+          LinkedIn
+        </Button>
       </div>
     </Card>
   );

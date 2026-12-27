@@ -1,7 +1,7 @@
 import { requireAuth } from "@/features/auth/lib/auth";
-import AccountSettingsClient from "@/components/settings/AccountSettingsClient";
+import { redirect } from "next/navigation";
 
 export default async function AccountSettingsPage() {
   await requireAuth();
-  return <AccountSettingsClient />;
+  redirect("/settings/dangerZone");
 }

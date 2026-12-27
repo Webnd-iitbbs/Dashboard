@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useRef } from "react";
+import { useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import SplashCursor from "@/components/animations/SplashCursor";
@@ -28,47 +28,19 @@ const LogoMark = ({ size = 40, className = "" }) => (
   </svg>
 );
 
-function useCountUp(target, duration = 1500, start = false) {
-  const [count, setCount] = useState(0);
-  useEffect(() => {
-    if (!start) return;
-    if (
-      typeof window !== "undefined" &&
-      window.matchMedia?.("(prefers-reduced-motion: reduce)").matches
-    ) {
-      const id = requestAnimationFrame(() => setCount(target));
-      return () => cancelAnimationFrame(id);
-    }
-    let startTime = null;
-    let rafId = null;
-    const step = (timestamp) => {
-      if (!startTime) startTime = timestamp;
-      const progress = Math.min((timestamp - startTime) / duration, 1);
-      const eased = 1 - Math.pow(1 - progress, 3);
-      setCount(Math.floor(eased * target));
-      if (progress < 1) {
-        rafId = requestAnimationFrame(step);
-      }
-    };
-    rafId = requestAnimationFrame(step);
-    return () => {
-      if (rafId) cancelAnimationFrame(rafId);
-    };
-  }, [target, duration, start]);
-  return count;
-}
-
-const STATS = [
-  { label: "Active Members", value: 120, suffix: "+" },
-  { label: "Projects Shipped", value: 47, suffix: "" },
-  { label: "Competitions Run", value: 18, suffix: "" },
-  { label: "Years Building", value: 6, suffix: "" },
+const PILLARS = [
+  { label: "Mentorship", title: "Assigned Guides" },
+  { label: "Task Loop", title: "Submit & Review" },
+  { label: "Progress", title: "XP & Deadlines" },
+  { label: "Community", title: "IIT Bhubaneswar" },
 ];
 
 const ROLES = [
   {
     title: "Admin",
     tag: "MANAGE",
+    summary:
+      "Oversee society membership, promote mentors, and keep every member paired with an active guide.",
     icon: (
       <svg
         viewBox="0 0 24 24"
@@ -86,16 +58,27 @@ const ROLES = [
       </svg>
     ),
     features: [
-      "Manage Users",
-      "Approve Mentors",
-      "Assign Students",
-      "Create Competitions",
-      "View Analytics",
+      "Manage Member Access",
+      "Promote or Demote Mentors",
+      "Assign Members to Mentors",
+      "Track Completion & Unassigned Counts",
+    ],
+    steps: [
+      {
+        title: "Assign mentors",
+        desc: "Pair active members with mentors and update assignments cleanly as cohorts change.",
+      },
+      {
+        title: "Manage roles & status",
+        desc: "Promote members to mentors, suspend inactive accounts, and monitor society health.",
+      },
     ],
   },
   {
     title: "Mentor",
     tag: "GUIDE",
+    summary:
+      "Create structured tasks for your mentees, inspect their repositories, and award XP on approval.",
     icon: (
       <svg
         viewBox="0 0 24 24"
@@ -113,16 +96,27 @@ const ROLES = [
       </svg>
     ),
     features: [
-      "Manage Students",
-      "Create Tasks",
-      "Review Submissions",
-      "Answer Doubts",
-      "Track Progress",
+      "Manage Active Mentees",
+      "Create Tasks with Deadlines & XP",
+      "Review GitHub & Live Submissions",
+      "Provide Actionable Feedback",
+    ],
+    steps: [
+      {
+        title: "Assign targeted tasks",
+        desc: "Set problem statements, tech stacks, IST deadlines, and XP rewards for active mentees.",
+      },
+      {
+        title: "Review & score work",
+        desc: "Approve submissions to award XP or request revisions with clear feedback.",
+      },
     ],
   },
   {
     title: "Member",
     tag: "BUILD",
+    summary:
+      "Work through assigned tasks, submit repositories and deployments, and track your rank on the leaderboard.",
     icon: (
       <svg
         viewBox="0 0 24 24"
@@ -140,66 +134,49 @@ const ROLES = [
       </svg>
     ),
     features: [
-      "Complete Tasks",
-      "Submit Work",
-      "View Leaderboards",
-      "Access Study Materials",
-      "Ask Doubts",
-      "Join Competitions",
+      "Complete Assigned Tasks",
+      "Submit GitHub & Live Links",
+      "View Mentor Feedback",
+      "Track XP & Leaderboard Rank",
+    ],
+    steps: [
+      {
+        title: "Submit your build",
+        desc: "Share your GitHub repository, deployed preview, and notes directly with your mentor.",
+      },
+      {
+        title: "Grow your XP",
+        desc: "Earn XP for every approved task and monitor your progress and deadlines.",
+      },
     ],
   },
 ];
 
-const LB_DATA = [
-  { rank: "01", initials: "AK", name: "Arjun Kumar", pts: "5,820", pct: 100 },
-  { rank: "02", initials: "PS", name: "Priya S.", pts: "4,990", pct: 85 },
-  { rank: "03", initials: "DM", name: "Dev Mishra", pts: "4,210", pct: 72 },
-  { rank: "04", initials: "SR", name: "Sneha R.", pts: "3,870", pct: 66 },
-];
-
-const ACTIVITY_CARDS = [
-  { icon: "🏆", text: "UI Sprint competition live now", time: "Just now" },
-  { icon: "✅", text: "Arjun submitted CSS Battle task", time: "2 min ago" },
-  { icon: "🎯", text: "New task assigned: API Design", time: "15 min ago" },
-  { icon: "🚀", text: "Dev ranked up to #3", time: "1 hr ago" },
+const WORKFLOW_STEPS = [
+  {
+    step: "01",
+    title: "Join & Get Paired",
+    desc: "Create your account and get assigned an active mentor.",
+  },
+  {
+    step: "02",
+    title: "Build Assigned Tasks",
+    desc: "Review problem statements, tech stacks, and upcoming deadlines.",
+  },
+  {
+    step: "03",
+    title: "Submit for Review",
+    desc: "Send your GitHub repo and deployment link for mentor evaluation.",
+  },
+  {
+    step: "04",
+    title: "Earn XP & Rank Up",
+    desc: "Approved tasks award XP and update your position on the leaderboard.",
+  },
 ];
 
 export default function WebnDLanding() {
-  const [statsVisible, setStatsVisible] = useState(false);
-  const statsRef = useRef(null);
   const [activeTab, setActiveTab] = useState(0);
-  const [cardIndex, setCardIndex] = useState(0);
-
-  useEffect(() => {
-    const obs = new IntersectionObserver(
-      ([entry]) => {
-        if (entry.isIntersecting) setStatsVisible(true);
-      },
-      { threshold: 0.3 }
-    );
-    if (statsRef.current) obs.observe(statsRef.current);
-    return () => obs.disconnect();
-  }, []);
-
-  useEffect(() => {
-    if (
-      typeof window !== "undefined" &&
-      window.matchMedia?.("(prefers-reduced-motion: reduce)").matches
-    ) {
-      return;
-    }
-    const t = setInterval(
-      () => setCardIndex((i) => (i + 1) % ACTIVITY_CARDS.length),
-      2800
-    );
-    return () => clearInterval(t);
-  }, []);
-
-  const c0 = useCountUp(STATS[0].value, 1600, statsVisible);
-  const c1 = useCountUp(STATS[1].value, 1400, statsVisible);
-  const c2 = useCountUp(STATS[2].value, 1200, statsVisible);
-  const c3 = useCountUp(STATS[3].value, 1000, statsVisible);
-  const counts = [c0, c1, c2, c3];
 
   return (
     <div className="min-h-screen bg-[var(--wd-black)] text-[var(--wd-white)] overflow-x-hidden">
@@ -222,7 +199,7 @@ export default function WebnDLanding() {
             {[
               { href: "#features", label: "Platform" },
               { href: "#roles", label: "Roles" },
-              { href: "#leaderboard", label: "Leaderboard" },
+              { href: "#leaderboard", label: "Workflow" },
               { href: "#about", label: "About" },
             ].map((item) => (
               <a
@@ -333,11 +310,11 @@ export default function WebnDLanding() {
 
             <div className="mt-10 pt-6 border-t border-[var(--wd-gray)] flex flex-wrap gap-8">
               {[
-                { n: "120+", l: "Members" },
-                { n: "47", l: "Projects" },
-                { n: "#1", l: "Web Society" },
+                { n: "Members", l: "Tasks & Leaderboard" },
+                { n: "Mentors", l: "Reviews & Feedback" },
+                { n: "Admins", l: "Roles & Assignments" },
               ].map((s) => (
-                <div key={s.l}>
+                <div key={s.n}>
                   <div className="wd-type-heading text-[var(--wd-yellow)]">
                     {s.n}
                   </div>
@@ -349,7 +326,7 @@ export default function WebnDLanding() {
             </div>
           </div>
 
-          {/* Right: Dashboard Preview Card */}
+          {/* Right: Platform Workspace Preview Card */}
           <div className="relative">
             <div className="rounded-[12px] border border-[var(--wd-gray)] bg-[var(--wd-surface)] p-5">
               <div className="flex items-center justify-between pb-3 mb-4 border-b border-[var(--wd-gray)]">
@@ -359,16 +336,28 @@ export default function WebnDLanding() {
                   <span className="h-2.5 w-2.5 rounded-full bg-[var(--wd-success)]" />
                 </div>
                 <span className="font-mono text-xs text-[var(--wd-muted)]">
-                  member_dashboard.jsx
+                  webnd_dashboard
                 </span>
                 <span className="w-6" />
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 mb-5">
                 {[
-                  { label: "Total XP", value: "4,820", sub: "+340 this week" },
-                  { label: "Tasks Done", value: "12", sub: "3 pending review" },
-                  { label: "Rank", value: "#4", sub: "↑2 from last week" },
+                  {
+                    label: "Tasks",
+                    value: "Track",
+                    sub: "Deadlines & tech stack",
+                  },
+                  {
+                    label: "Mentorship",
+                    value: "Review",
+                    sub: "Feedback & scoring",
+                  },
+                  {
+                    label: "Leaderboard",
+                    value: "XP",
+                    sub: "Earned from approvals",
+                  },
                 ].map((s, i) => (
                   <div
                     key={s.label}
@@ -379,7 +368,7 @@ export default function WebnDLanding() {
                     <div className="wd-type-caption text-[var(--wd-muted)]">
                       {s.label}
                     </div>
-                    <div className="mt-1 wd-type-heading text-[var(--wd-yellow)] tabular-nums">
+                    <div className="mt-1 wd-type-heading text-[var(--wd-yellow)]">
                       {s.value}
                     </div>
                     <div className="mt-0.5 wd-type-caption text-[var(--wd-muted)]">
@@ -390,65 +379,29 @@ export default function WebnDLanding() {
               </div>
 
               <div className="mb-2.5 wd-type-eyebrow text-[var(--wd-yellow)]">
-                Live Leaderboard
+                Inside the Portal
               </div>
 
               <div className="space-y-1.5">
-                {LB_DATA.map((r, i) => (
+                {WORKFLOW_STEPS.map((item) => (
                   <div
-                    key={r.rank}
-                    className="wd-lb-item flex items-center gap-3 rounded-[6px] border border-[var(--wd-gray)] bg-[var(--wd-black)] px-3 py-2.5"
-                    style={{ animationDelay: `${0.3 + i * 0.08}s` }}
+                    key={item.step}
+                    className="flex items-center gap-3 rounded-[6px] border border-[var(--wd-gray)] bg-[var(--wd-black)] px-3 py-2.5"
                   >
-                    <span
-                      className={`w-6 wd-type-label tabular-nums ${
-                        i === 0
-                          ? "text-[var(--wd-yellow)]"
-                          : "text-[var(--wd-muted)]"
-                      }`}
-                    >
-                      {r.rank}
+                    <span className="w-6 wd-type-label text-[var(--wd-yellow)] tabular-nums">
+                      {item.step}
                     </span>
-                    <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[var(--wd-charcoal)] wd-type-caption text-[var(--wd-yellow)]">
-                      {r.initials}
+                    <div className="min-w-0 flex-1">
+                      <p className="wd-type-body-sm font-bold text-[var(--wd-white)] truncate">
+                        {item.title}
+                      </p>
+                      <p className="wd-type-caption text-[var(--wd-muted)] truncate">
+                        {item.desc}
+                      </p>
                     </div>
-                    <span className="flex-1 truncate wd-type-body-sm text-[var(--wd-white)]">
-                      {r.name}
-                    </span>
-                    <div className="hidden sm:block h-1 w-14 overflow-hidden rounded-full bg-[var(--wd-gray)]">
-                      <div
-                        className="wd-lb-bar relative h-full rounded-full bg-[var(--wd-yellow)] overflow-hidden"
-                        style={{ width: `${r.pct}%` }}
-                      />
-                    </div>
-                    <span className="wd-type-label text-[var(--wd-yellow)] tabular-nums">
-                      {r.pts}
-                    </span>
                   </div>
                 ))}
               </div>
-            </div>
-
-            {/* Activity callout */}
-            <div
-              key={cardIndex}
-              className="wd-fade-slide-up mt-3 sm:mt-0 sm:absolute sm:-bottom-5 sm:-left-4 flex items-center gap-3 rounded-[8px] border border-[var(--wd-gray)] bg-[var(--wd-charcoal)] px-4 py-3"
-            >
-              <span className="text-lg">{ACTIVITY_CARDS[cardIndex].icon}</span>
-              <div>
-                <div className="wd-type-caption text-[var(--wd-white)]">
-                  {ACTIVITY_CARDS[cardIndex].text}
-                </div>
-                <div className="wd-type-caption text-[var(--wd-muted)]">
-                  {ACTIVITY_CARDS[cardIndex].time}
-                </div>
-              </div>
-            </div>
-
-            {/* Top-right floating badge */}
-            <div className="hidden sm:flex absolute -top-3 -right-3 items-center gap-1.5 rounded-[6px] bg-[var(--wd-yellow)] px-3 py-1.5 text-[var(--wd-black)] wd-type-caption font-bold">
-              <span>🔥</span>
-              <span>UI Sprint LIVE</span>
             </div>
           </div>
         </div>
@@ -461,7 +414,6 @@ export default function WebnDLanding() {
             "WEB DEVELOPMENT",
             "UI/UX DESIGN",
             "DEVOPS",
-            "COMPETITIONS",
             "OPEN SOURCE",
             "FULL STACK",
             "MENTORSHIP",
@@ -470,7 +422,6 @@ export default function WebnDLanding() {
             "WEB DEVELOPMENT",
             "UI/UX DESIGN",
             "DEVOPS",
-            "COMPETITIONS",
             "OPEN SOURCE",
             "FULL STACK",
             "MENTORSHIP",
@@ -492,25 +443,23 @@ export default function WebnDLanding() {
         </div>
       </div>
 
-      {/* STATS SECTION */}
+      {/* PLATFORM PILLARS SECTION */}
       <section
-        ref={statsRef}
         id="features"
         className="border-b border-[var(--wd-gray)] px-4 py-16 sm:px-6 lg:px-10"
       >
         <div className="mx-auto max-w-[1200px]">
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-px overflow-hidden rounded-[8px] border border-[var(--wd-gray)] bg-[var(--wd-gray)]">
-            {STATS.map((s, i) => (
+            {PILLARS.map((pillar) => (
               <div
-                key={s.label}
+                key={pillar.label}
                 className="bg-[var(--wd-black)] px-6 py-8 text-center transition-colors duration-150 hover:bg-[var(--wd-surface)]"
               >
-                <div className="wd-type-section text-[var(--wd-yellow)] tabular-nums">
-                  {counts[i]}
-                  {s.suffix}
+                <div className="wd-type-heading text-[var(--wd-yellow)]">
+                  {pillar.title}
                 </div>
                 <div className="mt-2 wd-type-eyebrow text-[var(--wd-muted)]">
-                  {s.label}
+                  {pillar.label}
                 </div>
               </div>
             ))}
@@ -587,91 +536,36 @@ export default function WebnDLanding() {
               </div>
             </div>
 
-            <div className="flex flex-col gap-4">
-              {[
-                activeTab === 0
-                  ? {
-                      icon: "👥",
-                      text: "3 new user registrations pending approval",
-                      time: "now",
-                    }
-                  : activeTab === 1
-                    ? {
-                        icon: "📝",
-                        text: "Priya submitted the API Design task",
-                        time: "just now",
-                      }
-                    : {
-                        icon: "🎯",
-                        text: "New task assigned: CSS Battle Round 2",
-                        time: "just now",
-                      },
-                activeTab === 0
-                  ? {
-                      icon: "📊",
-                      text: "Society analytics updated — 12% XP growth this week",
-                      time: "2 hr ago",
-                    }
-                  : activeTab === 1
-                    ? {
-                        icon: "❓",
-                        text: "Arjun asked: 'How to handle CORS in Express?'",
-                        time: "5 min ago",
-                      }
-                    : {
-                        icon: "🏆",
-                        text: "You moved up to rank #4 on the leaderboard!",
-                        time: "1 hr ago",
-                      },
-              ].map((n, i) => (
-                <div
-                  key={n.text}
-                  className="flex items-start gap-3 rounded-[8px] border border-[var(--wd-gray)] bg-[var(--wd-surface)] p-4"
-                >
-                  <span
-                    className={`mt-1.5 h-2 w-2 shrink-0 rounded-full ${
-                      i === 0
-                        ? "bg-[var(--wd-yellow)]"
-                        : "bg-[var(--wd-gray)]"
-                    }`}
-                  />
-                  <div className="flex-1 min-w-0">
-                    <div className="wd-type-body-sm text-[var(--wd-white)]">
-                      {n.text}
-                    </div>
-                    <div className="mt-1 wd-type-caption text-[var(--wd-muted)]">
-                      {n.time}
-                    </div>
-                  </div>
-                  <span className="text-base">{n.icon}</span>
+            <div className="flex flex-col justify-between gap-4">
+              <div className="rounded-[8px] border border-[var(--wd-gray)] bg-[var(--wd-surface)] p-6">
+                <div className="mb-2 wd-type-eyebrow text-[var(--wd-yellow)]">
+                  Role Overview
                 </div>
-              ))}
+                <p className="wd-type-body-sm text-[var(--wd-white)]">
+                  {ROLES[activeTab].summary}
+                </p>
+              </div>
 
-              <div className="rounded-[8px] border border-[var(--wd-gray)] bg-[var(--wd-surface)] p-5 space-y-3">
-                <div className="wd-type-eyebrow text-[var(--wd-muted)]">
-                  {activeTab === 0
-                    ? "SOCIETY PROGRESS"
-                    : activeTab === 1
-                      ? "MENTEE PROGRESS"
-                      : "YOUR PROGRESS"}
-                </div>
-                {[
-                  { label: "Web Dev", pct: 72 },
-                  { label: "Design", pct: 58 },
-                  { label: "DevOps", pct: 34 },
-                ].map((p) => (
-                  <div key={p.label} className="space-y-1">
-                    <div className="flex justify-between wd-type-caption">
-                      <span className="text-[var(--wd-muted)]">{p.label}</span>
-                      <span className="text-[var(--wd-yellow)] tabular-nums">
-                        {p.pct}%
-                      </span>
-                    </div>
-                    <div className="h-1.5 overflow-hidden rounded-full bg-[var(--wd-gray)]">
-                      <div
-                        className="wd-lb-bar relative h-full rounded-full bg-[var(--wd-yellow)] overflow-hidden"
-                        style={{ width: `${p.pct}%` }}
-                      />
+              <div className="space-y-4">
+                {ROLES[activeTab].steps.map((step, i) => (
+                  <div
+                    key={step.title}
+                    className="flex items-start gap-3 rounded-[8px] border border-[var(--wd-gray)] bg-[var(--wd-surface)] p-5"
+                  >
+                    <span
+                      className={`mt-1.5 h-2 w-2 shrink-0 rounded-full ${
+                        i === 0
+                          ? "bg-[var(--wd-yellow)]"
+                          : "bg-[var(--wd-muted)]"
+                      }`}
+                    />
+                    <div className="min-w-0">
+                      <div className="wd-type-label text-[var(--wd-white)]">
+                        {step.title}
+                      </div>
+                      <p className="mt-1 wd-type-body-sm text-[var(--wd-muted)]">
+                        {step.desc}
+                      </p>
                     </div>
                   </div>
                 ))}
@@ -681,7 +575,7 @@ export default function WebnDLanding() {
         </div>
       </section>
 
-      {/* LEADERBOARD SECTION */}
+      {/* WORKFLOW & LEADERBOARD SECTION */}
       <section
         id="leaderboard"
         className="border-y border-[var(--wd-gray)] bg-[var(--wd-surface)] px-4 py-20 sm:px-6 lg:px-10"
@@ -689,25 +583,25 @@ export default function WebnDLanding() {
         <div className="mx-auto max-w-[1200px] grid grid-cols-1 lg:grid-cols-2 gap-12 items-start">
           <div>
             <div className="mb-3 wd-type-eyebrow text-[var(--wd-yellow)]">
-              Gamified Learning
+              Structured Learning
             </div>
             <h2 className="wd-type-section text-[var(--wd-white)] mb-5">
-              Compete.
+              Build.
               <br />
-              <span className="text-[var(--wd-yellow)]">Level Up.</span>
+              <span className="text-[var(--wd-yellow)]">Get Reviewed.</span>
               <br />
               Ship.
             </h2>
             <p className="mb-8 max-w-md wd-type-body-sm text-[var(--wd-muted)]">
-              Earn XP for every task you complete, submission you make, and
-              competition you enter. Climb the leaderboard. Prove yourself.
+              Earn XP for every task your mentor approves, keep track of
+              upcoming deadlines, and climb the member leaderboard as you learn.
             </p>
             <div className="space-y-3">
               {[
-                { icon: "⚡", text: "XP for every completed task" },
-                { icon: "🏆", text: "Weekly & seasonal competitions" },
-                { icon: "📈", text: "Real-time rank tracking" },
-                { icon: "🎖️", text: "Skill badges & certifications" },
+                { icon: "⚡", text: "XP awarded when submissions are approved" },
+                { icon: "🧭", text: "Direct mentor feedback on every task" },
+                { icon: "📈", text: "Rankings based on earned member XP" },
+                { icon: "📅", text: "Clear deadlines and submission status" },
               ].map((item) => (
                 <div key={item.text} className="flex items-center gap-3">
                   <span>{item.icon}</span>
@@ -722,52 +616,30 @@ export default function WebnDLanding() {
           <div className="rounded-[8px] border border-[var(--wd-gray)] bg-[var(--wd-black)] p-6">
             <div className="mb-5 flex items-center justify-between">
               <span className="wd-type-eyebrow text-[var(--wd-yellow)]">
-                Top Members · This Month
+                How XP Works
               </span>
-              <Badge variant="yellow">Live</Badge>
+              <Badge variant="muted">Member Flow</Badge>
             </div>
 
-            <div className="space-y-2">
-              {LB_DATA.map((r, i) => (
+            <div className="space-y-2.5">
+              {WORKFLOW_STEPS.map((item) => (
                 <div
-                  key={r.rank}
-                  className={`wd-lb-item flex items-center gap-3 rounded-[6px] border px-3 py-2.5 ${
-                    i === 0
-                      ? "border-[var(--wd-yellow)] bg-[var(--wd-yellow)]/10"
-                      : "border-[var(--wd-gray)] bg-[var(--wd-surface)]"
-                  }`}
-                  style={{ animationDelay: `${i * 0.1}s` }}
+                  key={item.step}
+                  className="flex items-start gap-3 rounded-[6px] border border-[var(--wd-gray)] bg-[var(--wd-surface)] px-4 py-3"
                 >
-                  <span
-                    className={`w-6 wd-type-label tabular-nums ${
-                      i === 0
-                        ? "text-[var(--wd-yellow)]"
-                        : "text-[var(--wd-muted)]"
-                    }`}
-                  >
-                    {r.rank}
+                  <span className="wd-type-label text-[var(--wd-yellow)] tabular-nums pt-0.5">
+                    {item.step}
                   </span>
-                  <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-[var(--wd-gray)] bg-[var(--wd-charcoal)] wd-type-caption text-[var(--wd-yellow)]">
-                    {r.initials}
+                  <div className="min-w-0">
+                    <div className="wd-type-label text-[var(--wd-white)]">
+                      {item.title}
+                    </div>
+                    <p className="mt-0.5 wd-type-caption text-[var(--wd-muted)]">
+                      {item.desc}
+                    </p>
                   </div>
-                  <span className="flex-1 truncate wd-type-body-sm text-[var(--wd-white)]">
-                    {r.name}
-                  </span>
-                  <div className="hidden sm:block h-1 w-14 overflow-hidden rounded-full bg-[var(--wd-gray)]">
-                    <div
-                      className="wd-lb-bar relative h-full rounded-full bg-[var(--wd-yellow)] overflow-hidden"
-                      style={{ width: `${r.pct}%` }}
-                    />
-                  </div>
-                  <span className="wd-type-label text-[var(--wd-yellow)] tabular-nums">
-                    {r.pts}
-                  </span>
                 </div>
               ))}
-            </div>
-
-            <div className="mt-4 pt-3 border-t border-[var(--wd-gray)] text-center wd-type-caption text-[var(--wd-muted)]">
-              156 members ranked · updates every 5 min
             </div>
           </div>
         </div>
@@ -788,28 +660,25 @@ export default function WebnDLanding() {
 
             <div className="lg:col-span-2 space-y-5">
               <p className="wd-type-body text-[var(--wd-muted)]">
-                Web &amp; Design Society is one of the largest technical
-                societies at IIT Bhubaneswar, operating under the Science and
-                Technology Council. We manage and design all institute websites,
-                train students in web development and design, and build the
-                visual identity of every major event.
+                Web &amp; Design Society is one of the technical societies at
+                IIT Bhubaneswar, operating under the Science and Technology
+                Council. We build and design institute web projects, train
+                students in web development and UI/UX design, and support major
+                campus events.
               </p>
               <p className="wd-type-body text-[var(--wd-muted)]">
-                From building Wissenaire&apos;s web presence to running internal
-                hackathons, WebnD is where passionate developers connect,
-                ideate, and ship. The member dashboard is our next step — giving
-                every member a structured, gamified path from learning to
-                mastery.
+                The member dashboard brings tasks, mentorship, submission
+                reviews, and XP rankings into one place so every member has a
+                clear path from learning to shipping.
               </p>
 
               <div className="flex flex-wrap gap-2 pt-2">
                 {[
                   "Next.js",
-                  "TypeScript",
+                  "React",
                   "Tailwind CSS",
                   "PostgreSQL",
-                  "Redis",
-                  "Docker",
+                  "Prisma",
                 ].map((t) => (
                   <Badge key={t} variant="muted">
                     {t}
@@ -823,18 +692,18 @@ export default function WebnDLanding() {
             {[
               {
                 icon: "📚",
-                title: "Structured Learning",
-                desc: "Curated study materials, task-based learning paths, and mentor guidance built into the platform.",
+                title: "Task-Based Learning",
+                desc: "Structured assignments with clear problem statements, tech stacks, and deadlines.",
               },
               {
-                icon: "⚔️",
-                title: "Design Competitions",
-                desc: "Regular sprints and hackathons with real judging, public leaderboards, and recognized winners.",
+                icon: "🔍",
+                title: "Code & Design Reviews",
+                desc: "Submit GitHub repositories and live deployments for mentor evaluation and scoring.",
               },
               {
                 icon: "🤝",
                 title: "Mentorship System",
-                desc: "Every member is assigned a mentor. Ask doubts, get tasks reviewed, and track your growth.",
+                desc: "Every member can be paired with an active mentor to guide progress and review work.",
               },
             ].map((c) => (
               <div
@@ -860,7 +729,7 @@ export default function WebnDLanding() {
       <section className="border-t border-[var(--wd-gray)] bg-[var(--wd-surface)] px-4 py-20 sm:px-6 lg:px-10">
         <div className="mx-auto max-w-3xl text-center">
           <div className="mb-6 inline-block">
-            <Badge variant="yellow">OPEN ENROLLMENT · SEM I 2025–26</Badge>
+            <Badge variant="yellow">WEBND MEMBER PORTAL</Badge>
           </div>
 
           <h2 className="wd-type-display text-[var(--wd-white)] mb-5">
@@ -869,8 +738,8 @@ export default function WebnDLanding() {
           </h2>
 
           <p className="mx-auto mb-8 max-w-md wd-type-body text-[var(--wd-muted)]">
-            Register for the WebnD member dashboard and join the next cohort.
-            Build projects, earn XP, compete with peers.
+            Register for the WebnD member dashboard to get started with tasks,
+            mentorship, and XP tracking.
           </p>
 
           <div className="flex flex-wrap justify-center gap-3">
@@ -916,7 +785,7 @@ export default function WebnDLanding() {
                   { label: "Login", href: "/login" },
                   { label: "Register", href: "/register" },
                   { label: "Dashboard", href: "/dashboard" },
-                  { label: "Leaderboard", href: "#leaderboard" },
+                  { label: "Workflow", href: "#leaderboard" },
                 ].map((l) => (
                   <Link
                     key={l.label}
@@ -953,8 +822,7 @@ export default function WebnDLanding() {
 
           <div className="pt-6 flex flex-col sm:flex-row items-center justify-between gap-4">
             <span className="wd-type-caption text-[var(--wd-muted)]">
-              © 2025 Web &amp; Design Society, IIT Bhubaneswar. All rights
-              reserved.
+              Web &amp; Design Society, IIT Bhubaneswar.
             </span>
           </div>
         </div>

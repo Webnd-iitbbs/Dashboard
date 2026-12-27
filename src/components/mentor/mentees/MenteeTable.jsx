@@ -1,9 +1,7 @@
 "use client";
 
-import { Eye, Users } from "lucide-react";
-import { FaGithub } from "react-icons/fa";
+import { Users } from "lucide-react";
 import Table from "@/components/ui/Table";
-import Button from "@/components/ui/Button";
 import EmptyState from "@/components/ui/EmptyState";
 import MenteeCard from "@/components/mentor/mentees/MenteeCard";
 
@@ -38,34 +36,10 @@ const MenteeTable = ({ mentees = [], onClearSearch, hasSearch = false }) => {
               {mentee.name}
             </p>
             <p className="wd-type-caption text-[var(--wd-muted)] truncate">
-              {mentee.domain}
+              {mentee.email}
             </p>
           </div>
         </div>
-      ),
-    },
-    {
-      key: "github",
-      label: "GitHub",
-      render: (mentee) => (
-        <a
-          href={mentee.github}
-          target="_blank"
-          rel="noreferrer"
-          aria-label={`${mentee.name} GitHub`}
-          className="inline-flex items-center text-[var(--wd-yellow)] hover:text-[var(--wd-yellow-dark)] transition-colors duration-150"
-        >
-          <FaGithub size={18} aria-hidden="true" />
-        </a>
-      ),
-    },
-    {
-      key: "phone",
-      label: "Phone",
-      render: (mentee) => (
-        <span className="text-[var(--wd-white)] tabular-nums">
-          {mentee.phone}
-        </span>
       ),
     },
     {
@@ -79,28 +53,23 @@ const MenteeTable = ({ mentees = [], onClearSearch, hasSearch = false }) => {
       ),
     },
     {
-      key: "badges",
-      label: "Badges",
+      key: "completedTasks",
+      label: "Completed Tasks",
       align: "right",
       render: (mentee) => (
         <span className="text-[var(--wd-white)] tabular-nums">
-          {mentee.badges}
+          {mentee.completedTasks}
         </span>
       ),
     },
     {
-      key: "action",
-      label: "Action",
-      render: () => (
-        <Button
-          variant="ghost"
-          aria-label="View mentee"
-          disabled
-          title="Mentee profile detail page is not available yet"
-        >
-          <Eye size={16} aria-hidden="true" />
-          View
-        </Button>
+      key: "pendingTasks",
+      label: "Pending Tasks",
+      align: "right",
+      render: (mentee) => (
+        <span className="text-[var(--wd-white)] tabular-nums">
+          {mentee.pendingTasks}
+        </span>
       ),
     },
   ];

@@ -55,13 +55,20 @@ const AssignTaskModal = ({ open, setOpen, mentees = [] }) => {
     try {
       setLoading(true);
       setError(null);
-      await createTaskAction(task);
+      const result = await createTaskAction(task);
+      if (!result?.ok) {
+        const msg =
+          result?.error || "Failed to assign task. Please try again.";
+        setError(msg);
+        toast.error(msg, "Error");
+        return;
+      }
       toast.success("Task assigned successfully!", "Success");
       setTask(INITIAL_TASK_STATE);
       setOpen(false);
       router.refresh();
-    } catch (err) {
-      const msg = err?.message || "Failed to assign task. Please try again.";
+    } catch {
+      const msg = "Failed to assign task. Please try again.";
       setError(msg);
       toast.error(msg, "Error");
     } finally {

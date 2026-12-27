@@ -8,6 +8,7 @@ import Table from "@/components/ui/Table";
 import Card from "@/components/ui/Card";
 import Badge from "@/components/ui/Badge";
 import Button from "@/components/ui/Button";
+import Input from "@/components/ui/Input";
 import Select from "@/components/ui/Select";
 import Modal from "@/components/ui/Modal";
 import EmptyState from "@/components/ui/EmptyState";
@@ -28,6 +29,35 @@ function AdminMembersPage({ members = [], mentors = [] }) {
   const [selectedMentorId, setSelectedMentorId] = useState("");
   const [assignPending, setAssignPending] = useState(false);
   const [confirmAction, setConfirmAction] = useState(null);
+  const [search, setSearch] = useState("");
+  const [statusFilter, setStatusFilter] = useState("ALL");
+  const [mentorFilter, setMentorFilter] = useState("ALL");
+
+  const query = search.trim().toLowerCase();
+  const hasFilters =
+    Boolean(query) || statusFilter !== "ALL" || mentorFilter !== "ALL";
+
+  const clearFilters = () => {
+    setSearch("");
+    setStatusFilter("ALL");
+    setMentorFilter("ALL");
+  };
+
+  const filteredMembers = members.filter((m) => {
+    const matchesSearch =
+      !query ||
+      m.name.toLowerCase().includes(query) ||
+      m.email.toLowerCase().includes(query);
+    const matchesStatus =
+      statusFilter === "ALL" ||
+      (statusFilter === "ACTIVE" && m.isActive) ||
+      (statusFilter === "SUSPENDED" && !m.isActive);
+    const matchesMentor =
+      mentorFilter === "ALL" ||
+      (mentorFilter === "UNASSIGNED" && !m.activeMentor) ||
+      m.activeMentor?.id === mentorFilter;
+    return matchesSearch && matchesStatus && matchesMentor;
+  });
 
   const openAssignModal = (member) => {
     setError("");
@@ -52,10 +82,16 @@ function AdminMembersPage({ members = [], mentors = [] }) {
     setError("");
     setAssignPending(true);
     try {
-      await assignMentorAction({
+      const result = await assignMentorAction({
         studentId: assigningMember.id,
         mentorId: selectedMentorId,
       });
+      if (!result?.ok) {
+        const msg = result?.error || "Failed to assign mentor.";
+        setError(msg);
+        toast.error(msg, "Error");
+        return;
+      }
       toast.success(
         `Updated mentor for ${assigningMember.name}`,
         "Mentor Assigned"
@@ -63,8 +99,8 @@ function AdminMembersPage({ members = [], mentors = [] }) {
       setAssigningMember(null);
       setSelectedMentorId("");
       router.refresh();
-    } catch (err) {
-      const msg = err?.message || "Failed to assign mentor.";
+    } catch {
+      const msg = "Failed to assign mentor.";
       setError(msg);
       toast.error(msg, "Error");
     } finally {
@@ -76,14 +112,20 @@ function AdminMembersPage({ members = [], mentors = [] }) {
     setError("");
     setPendingUserId(member.id);
     try {
-      await setUserActiveAction({
+      const result = await setUserActiveAction({
         userId: member.id,
         isActive: true,
       });
+      if (!result?.ok) {
+        const msg = result?.error || "Failed to activate member.";
+        setError(msg);
+        toast.error(msg, "Error");
+        return;
+      }
       toast.success(`${member.name} activated`, "Status Updated");
       router.refresh();
-    } catch (err) {
-      const msg = err?.message || "Failed to activate member.";
+    } catch {
+      const msg = "Failed to activate member.";
       setError(msg);
       toast.error(msg, "Error");
     } finally {
@@ -97,21 +139,33 @@ function AdminMembersPage({ members = [], mentors = [] }) {
     setError("");
     setPendingUserId(member.id);
     try {
-      if (type === "promote") {
-        await updateUserRoleAction({ userId: member.id, role: "MENTOR" });
-        toast.success(`${member.name} promoted to MENTOR`, "Role Updated");
-      } else if (type === "suspend") {
-        await setUserActiveAction({ userId: member.id, isActive: false });
-        toast.success(`${member.name} suspended`, "Status Updated");
+      const result =
+        type === "promote"
+          ? await updateUserRoleAction({ userId: member.id, role: "MENTOR" })
+          : await setUserActiveAction({ userId: member.id, isActive: false });
+      if (!result?.ok) {
+        const msg =
+          result?.error ||
+          (type === "promote"
+            ? "Failed to promote member."
+            : "Failed to suspend member.");
+        setError(msg);
+        toast.error(msg, "Error");
+        return;
       }
+      toast.success(
+        type === "promote"
+          ? `${member.name} promoted to MENTOR`
+          : `${member.name} suspended`,
+        type === "promote" ? "Role Updated" : "Status Updated"
+      );
       setConfirmAction(null);
       router.refresh();
-    } catch (err) {
+    } catch {
       const msg =
-        err?.message ||
-        (type === "promote"
+        type === "promote"
           ? "Failed to promote member."
-          : "Failed to suspend member.");
+          : "Failed to suspend member.";
       setError(msg);
       toast.error(msg, "Error");
     } finally {
@@ -234,15 +288,63 @@ function AdminMembersPage({ members = [], mentors = [] }) {
         </div>
       )}
 
+      <div className="mb-6 grid grid-cols-1 md:grid-cols-4 gap-3">
+        <div className="md:col-span-2">
+          <Input
+            variant="search"
+            placeholder="Search by name or email..."
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            aria-label="Search members"
+          />
+        </div>
+        <Select
+          aria-label="Filter by status"
+          value={statusFilter}
+          onChange={(e) => setStatusFilter(e.target.value)}
+          options={[
+            { value: "ALL", label: "All Statuses" },
+            { value: "ACTIVE", label: "Active" },
+            { value: "SUSPENDED", label: "Suspended" },
+          ]}
+        />
+        <Select
+          aria-label="Filter by mentor"
+          value={mentorFilter}
+          onChange={(e) => setMentorFilter(e.target.value)}
+          options={[
+            { value: "ALL", label: "All Mentors" },
+            { value: "UNASSIGNED", label: "Unassigned" },
+            ...mentors.map((mentor) => ({
+              value: mentor.id,
+              label: mentor.name,
+            })),
+          ]}
+        />
+      </div>
+
       <Table
         columns={columns}
-        data={members}
+        data={filteredMembers}
         rowKey="id"
         emptyState={
           <EmptyState
             icon={Users}
             title="No members found"
-            description="Registered members will appear here."
+            description={
+              hasFilters
+                ? "No members match your current filters."
+                : "Registered members will appear here."
+            }
+            action={
+              hasFilters
+                ? {
+                    label: "Clear filters",
+                    variant: "secondary",
+                    onClick: clearFilters,
+                  }
+                : undefined
+            }
           />
         }
         renderMobileCard={(m) => {

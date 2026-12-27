@@ -1,5 +1,4 @@
-import { LayoutDashboard, Trophy, User, Users } from "lucide-react"
-import { FaTasks } from "react-icons/fa"
+import { LayoutDashboard, Trophy, User, UserCheck, Users } from "lucide-react"
 
 const AdminLinks = [
     {
@@ -9,7 +8,7 @@ const AdminLinks = [
     }, {
         title: "Members",
         href: "/members",
-        icon: FaTasks
+        icon: Users
     }, {
         title: "Leaderboard",
         href: "/leaderboard",
@@ -18,7 +17,7 @@ const AdminLinks = [
     {
         title: "Mentors",
         href: "/mentors",
-        icon: Users
+        icon: UserCheck
     }, {
         title: "Profile",
         href: "/profile",

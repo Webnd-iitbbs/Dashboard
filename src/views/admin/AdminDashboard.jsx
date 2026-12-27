@@ -1,153 +1,158 @@
 "use client";
 
+import Link from "next/link";
 import {
   Users,
   UserCheck,
+  UserX,
+  ClipboardCheck,
   Trophy,
-  TrendingUp,
-  CheckSquare,
-  Eye,
-  Star,
+  ClipboardList,
 } from "lucide-react";
 import PageWrapper from "@/components/mentor/layout/PageWrapper";
 import StatCard from "@/components/ui/StatCard";
 import Card from "@/components/ui/Card";
+import Badge from "@/components/ui/Badge";
+import EmptyState from "@/components/ui/EmptyState";
+import ProgressBar from "@/components/members/dashboard/ProgressBar";
 
-const STATS = [
-  {
-    label: "Total Members",
-    value: "1,284",
-    sub: "+38 this week",
-    icon: Users,
-  },
-  {
-    label: "Total Mentors",
-    value: "47",
-    sub: "3 pending approval",
-    icon: UserCheck,
-  },
-  {
-    label: "Top Performer",
-    value: "Sneha",
-    sub: "7,100 XP",
-    icon: Trophy,
-  },
-  {
-    label: "Weekly XP Growth",
-    value: "+8,420",
-    sub: "vs last week",
-    icon: TrendingUp,
-  },
-];
+function AdminDashboardPage({ stats }) {
+  const {
+    totalMembers = 0,
+    activeMembers = 0,
+    totalMentors = 0,
+    activeMentors = 0,
+    unassignedMembers = 0,
+    pendingReviews = 0,
+    topMember = null,
+    totalAssignments = 0,
+    completedAssignments = 0,
+  } = stats || {};
 
-const ACTIVITY = [
-  {
-    who: "Arjun S.",
-    action: "completed Task-12",
-    when: "2 min ago",
-    type: "task",
-  },
-  {
-    who: "Priya M.",
-    action: "joined under Mentor Divya",
-    when: "14 min ago",
-    type: "member",
-  },
-  {
-    who: "Mentor Raj",
-    action: "reviewed 4 submissions",
-    when: "31 min ago",
-    type: "review",
-  },
-  {
-    who: "Sneha K.",
-    action: "reached Level 5",
-    when: "3 hr ago",
-    type: "xp",
-  },
-];
+  const topHasImage = topMember?.image && topMember.image !== "#";
 
-const ACTIVITY_ICONS = {
-  task: CheckSquare,
-  member: Users,
-  review: Eye,
-  xp: Star,
-};
-
-function AdminDashboardPage() {
   return (
     <PageWrapper title="Dashboard" subtitle="Society overview and activity">
       <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
-        {STATS.map((s) => (
-          <StatCard
-            key={s.label}
-            label={s.label}
-            value={s.value}
-            context={s.sub}
-            icon={s.icon}
-            accent
-          />
-        ))}
+        <StatCard
+          label="Total Members"
+          value={totalMembers}
+          context={`${activeMembers} active`}
+          icon={Users}
+          href="/members"
+          accent
+        />
+        <StatCard
+          label="Total Mentors"
+          value={totalMentors}
+          context={`${activeMentors} active`}
+          icon={UserCheck}
+          href="/mentors"
+          accent
+        />
+        <StatCard
+          label="Unassigned Members"
+          value={unassignedMembers}
+          context={
+            unassignedMembers === 0
+              ? "All active members assigned"
+              : "Need mentor assignment"
+          }
+          icon={UserX}
+          href="/members"
+          accent
+        />
+        <StatCard
+          label="Pending Reviews"
+          value={pendingReviews}
+          context={
+            pendingReviews === 0
+              ? "No submissions waiting"
+              : "Awaiting mentor review"
+          }
+          icon={ClipboardCheck}
+          accent
+        />
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 mt-6">
-        <Card className="space-y-4">
-          <h2 className="wd-type-heading text-[var(--wd-white)]">
-            Recent Activity
-          </h2>
-          <div className="divide-y divide-[var(--wd-gray)]">
-            {ACTIVITY.map((a, i) => {
-              const Icon = ACTIVITY_ICONS[a.type] || Star;
-              return (
-                <div
-                  key={i}
-                  className="flex items-center gap-3 py-3 first:pt-0 last:pb-0"
-                >
-                  <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-[var(--wd-gray)] bg-[var(--wd-surface)] text-[var(--wd-yellow)]">
-                    <Icon size={14} aria-hidden="true" />
+        {topMember ? (
+          <Link
+            href="/leaderboard"
+            className="block rounded-[8px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--wd-yellow)]"
+          >
+            <Card className="h-full space-y-4 hover:border-[var(--wd-yellow)]/40">
+              <div className="flex items-center justify-between gap-2">
+                <h2 className="wd-type-heading text-[var(--wd-white)]">
+                  Top Member
+                </h2>
+                <Trophy
+                  size={18}
+                  className="text-[var(--wd-yellow)]"
+                  aria-hidden="true"
+                />
+              </div>
+
+              <div className="flex items-center justify-between gap-4 rounded-[6px] border border-[var(--wd-gray)] bg-[var(--wd-surface)] p-4">
+                <div className="flex items-center gap-3 min-w-0">
+                  {topHasImage ? (
+                    <img
+                      src={topMember.image}
+                      alt={topMember.name}
+                      className="h-12 w-12 rounded-full border border-[var(--wd-yellow)] object-cover shrink-0"
+                    />
+                  ) : (
+                    <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full border border-[var(--wd-yellow)] bg-[var(--wd-charcoal)] wd-type-label text-[var(--wd-yellow)]">
+                      {topMember.name?.charAt(0)?.toUpperCase() || "?"}
+                    </div>
+                  )}
+                  <div className="min-w-0">
+                    <p className="wd-type-label text-[var(--wd-white)] truncate">
+                      {topMember.name}
+                    </p>
+                    <p className="wd-type-caption text-[var(--wd-muted)] truncate">
+                      {topMember.email}
+                    </p>
                   </div>
-                  <div className="flex-1 min-w-0 wd-type-body-sm">
-                    <span className="font-bold text-[var(--wd-white)]">
-                      {a.who}{" "}
-                    </span>
-                    <span className="text-[var(--wd-muted)]">{a.action}</span>
-                  </div>
-                  <span className="wd-type-caption text-[var(--wd-muted)] shrink-0">
-                    {a.when}
-                  </span>
                 </div>
-              );
-            })}
-          </div>
-        </Card>
+
+                <Badge variant="yellow" className="shrink-0">
+                  {topMember.xp.toLocaleString()} XP
+                </Badge>
+              </div>
+            </Card>
+          </Link>
+        ) : (
+          <Card className="space-y-4">
+            <h2 className="wd-type-heading text-[var(--wd-white)]">
+              Top Member
+            </h2>
+            <EmptyState
+              icon={Trophy}
+              title="No active members yet"
+              description="The top member by XP will appear here once members join."
+              className="border-0 bg-transparent p-4"
+            />
+          </Card>
+        )}
 
         <Card className="space-y-4">
           <h2 className="wd-type-heading text-[var(--wd-white)]">
-            Quick Stats
+            Task Completion Rate
           </h2>
-          <div className="space-y-4">
-            {[
-              { label: "Task Completion Rate", val: "74%", bar: 74 },
-              { label: "Mentor Satisfaction", val: "91%", bar: 91 },
-              { label: "Active Members (30d)", val: "68%", bar: 68 },
-              { label: "Competition Joined", val: "43%", bar: 43 },
-            ].map((q) => (
-              <div key={q.label} className="space-y-1.5">
-                <div className="flex justify-between wd-type-caption">
-                  <span className="text-[var(--wd-muted)]">{q.label}</span>
-                  <span className="font-bold text-[var(--wd-yellow)] tabular-nums">
-                    {q.val}
-                  </span>
-                </div>
-                <div className="h-2 rounded-full border border-[var(--wd-gray)] bg-[var(--wd-surface)] overflow-hidden">
-                  <div
-                    className="h-full rounded-full bg-[var(--wd-yellow)]"
-                    style={{ width: `${q.bar}%` }}
-                  />
-                </div>
-              </div>
-            ))}
-          </div>
+          {totalAssignments === 0 ? (
+            <EmptyState
+              icon={ClipboardList}
+              title="No tasks assigned yet"
+              description="Task completion rate will appear here once tasks are assigned."
+              className="border-0 bg-transparent p-4"
+            />
+          ) : (
+            <ProgressBar
+              total={totalAssignments}
+              completed={completedAssignments}
+            />
+          )}
         </Card>
       </div>
     </PageWrapper>

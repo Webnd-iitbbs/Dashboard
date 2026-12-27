@@ -5,30 +5,7 @@ import PageWrapper from "@/components/mentor/layout/PageWrapper";
 import Input from "@/components/ui/Input";
 import MenteeTable from "@/components/mentor/mentees/MenteeTable";
 
-const mentees = [
-  {
-    id: 1,
-    name: "Rick",
-    domain: "Web Dev",
-    github: "#",
-    phone: "9875625651",
-    xp: 5400,
-    badges: 5,
-    image: "#",
-  },
-  {
-    id: 2,
-    name: "Carrie",
-    domain: "Design",
-    github: "#",
-    phone: "9879925651",
-    xp: 400,
-    badges: 0,
-    image: "#",
-  },
-];
-
-const MentorMenteesPage = () => {
+const MentorMenteesPage = ({ mentees = [] }) => {
   const [search, setSearch] = useState("");
 
   const query = search.trim().toLowerCase();
@@ -36,7 +13,7 @@ const MentorMenteesPage = () => {
     ? mentees.filter(
         (m) =>
           m.name.toLowerCase().includes(query) ||
-          m.domain.toLowerCase().includes(query)
+          m.email.toLowerCase().includes(query)
       )
     : mentees;
 

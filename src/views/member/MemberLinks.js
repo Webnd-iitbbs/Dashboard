@@ -1,4 +1,4 @@
-import { LayoutDashboard, Trophy, User } from "lucide-react"
+import { BookOpen, LayoutDashboard, Trophy, User } from "lucide-react"
 import { FaTasks } from "react-icons/fa"
 
 const MemberLinks = [
@@ -19,7 +19,7 @@ const MemberLinks = [
     {
         title: "Resources",
         href: "/resources",
-        icon: Trophy
+        icon: BookOpen
     },  
     {
         title: "Profile",

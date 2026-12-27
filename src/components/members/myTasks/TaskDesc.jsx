@@ -45,16 +45,22 @@ export default function TaskDesc({ assignment }) {
     setError("");
     setLoading(true);
     try {
-      await submitTaskAction({
+      const result = await submitTaskAction({
         assignmentId: assignment.id,
         githubUrl,
         deployedLink,
         notes,
       });
+      if (!result?.ok) {
+        const msg = result?.error || "Failed to submit task.";
+        setError(msg);
+        toast.error(msg, "Submission Error");
+        return;
+      }
       toast.success("Task submitted for review!", "Submitted");
       router.refresh();
-    } catch (err) {
-      const msg = err?.message || "Failed to submit task.";
+    } catch {
+      const msg = "Failed to submit task.";
       setError(msg);
       toast.error(msg, "Submission Error");
     } finally {

@@ -4,6 +4,8 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import PageWrapper from "@/components/mentor/layout/PageWrapper";
 import Button from "@/components/ui/Button";
+import Input from "@/components/ui/Input";
+import Select from "@/components/ui/Select";
 import Modal from "@/components/ui/Modal";
 import AssignTaskModal from "@/components/mentor/tasks/AssignTaskModal";
 import TaskTable from "@/components/mentor/tasks/TaskTable";
@@ -17,18 +19,44 @@ const MentorTasksPage = ({ mentorTasks = [], mentees = [] }) => {
   const [confirmDeleteTask, setConfirmDeleteTask] = useState(null);
   const [deletingTaskId, setDeletingTaskId] = useState(null);
   const [error, setError] = useState("");
+  const [search, setSearch] = useState("");
+  const [statusFilter, setStatusFilter] = useState("ALL");
+
+  const query = search.trim().toLowerCase();
+  const hasFilters = Boolean(query) || statusFilter !== "ALL";
+
+  const clearFilters = () => {
+    setSearch("");
+    setStatusFilter("ALL");
+  };
+
+  const filteredTasks = mentorTasks.filter((task) => {
+    const matchesSearch =
+      !query ||
+      task.title.toLowerCase().includes(query) ||
+      task.mentee.toLowerCase().includes(query);
+    const matchesStatus =
+      statusFilter === "ALL" || task.status === statusFilter;
+    return matchesSearch && matchesStatus;
+  });
 
   const handleConfirmDelete = async () => {
     if (!confirmDeleteTask) return;
     setError("");
     setDeletingTaskId(confirmDeleteTask.taskId);
     try {
-      await deleteTaskAction(confirmDeleteTask.taskId);
+      const result = await deleteTaskAction(confirmDeleteTask.taskId);
+      if (!result?.ok) {
+        const msg = result?.error || "Failed to delete task.";
+        setError(msg);
+        toast.error(msg, "Error");
+        return;
+      }
       toast.success("Task deleted.", "Deleted");
       setConfirmDeleteTask(null);
       router.refresh();
-    } catch (err) {
-      const msg = err?.message || "Failed to delete task.";
+    } catch {
+      const msg = "Failed to delete task.";
       setError(msg);
       toast.error(msg, "Error");
     } finally {
@@ -61,10 +89,37 @@ const MentorTasksPage = ({ mentorTasks = [], mentees = [] }) => {
         </div>
       )}
 
+      <div className="mb-6 grid grid-cols-1 sm:grid-cols-3 gap-3">
+        <div className="sm:col-span-2">
+          <Input
+            variant="search"
+            placeholder="Search by task or mentee..."
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            aria-label="Search tasks"
+          />
+        </div>
+        <Select
+          aria-label="Filter by status"
+          value={statusFilter}
+          onChange={(e) => setStatusFilter(e.target.value)}
+          options={[
+            { value: "ALL", label: "All Statuses" },
+            { value: "PENDING", label: "Pending" },
+            { value: "SUBMITTED", label: "Submitted" },
+            { value: "UNDER_REVIEW", label: "Under Review" },
+            { value: "COMPLETED", label: "Completed" },
+            { value: "REJECTED", label: "Rejected" },
+          ]}
+        />
+      </div>
+
       <TaskTable
-        tasks={mentorTasks}
+        tasks={filteredTasks}
         onRequestDelete={setConfirmDeleteTask}
         deletingTaskId={deletingTaskId}
+        hasFilters={hasFilters}
+        onClearFilters={clearFilters}
       />
 
       <AssignTaskModal

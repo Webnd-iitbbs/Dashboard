@@ -1,3 +1,4 @@
+import Link from "next/link";
 import Card from "./Card";
 import { cn } from "@/lib/utils";
 
@@ -7,10 +8,17 @@ export default function StatCard({
   context,
   icon: Icon,
   accent = false,
+  href,
   className,
 }) {
-  return (
-    <Card className={cn("flex flex-col justify-between gap-4", className)}>
+  const card = (
+    <Card
+      className={cn(
+        "h-full flex flex-col justify-between gap-4",
+        href && "hover:border-[var(--wd-yellow)]/40",
+        className
+      )}
+    >
       <div className="flex items-start justify-between gap-3">
         <span className="wd-type-caption text-[var(--wd-muted)]">{label}</span>
         {Icon && (
@@ -37,4 +45,17 @@ export default function StatCard({
       </div>
     </Card>
   );
+
+  if (href) {
+    return (
+      <Link
+        href={href}
+        className="block h-full rounded-[8px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--wd-yellow)]"
+      >
+        {card}
+      </Link>
+    );
+  }
+
+  return card;
 }

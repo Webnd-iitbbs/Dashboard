@@ -1,7 +1,7 @@
 import { requireAuth } from "@/features/auth/lib/auth";
-import PrivacySettingsClient from "@/components/settings/PrivacySettingsClient";
+import { redirect } from "next/navigation";
 
 export default async function PrivacySettingsPage() {
   await requireAuth();
-  return <PrivacySettingsClient />;
+  redirect("/settings/dangerZone");
 }

@@ -14,7 +14,13 @@ const formatDisplayDate = (val) => {
   return String(val);
 };
 
-const TaskTable = ({ tasks = [], onRequestDelete, deletingTaskId }) => {
+const TaskTable = ({
+  tasks = [],
+  onRequestDelete,
+  deletingTaskId,
+  hasFilters = false,
+  onClearFilters,
+}) => {
   const columns = [
     {
       key: "mentee",
@@ -90,8 +96,21 @@ const TaskTable = ({ tasks = [], onRequestDelete, deletingTaskId }) => {
       emptyState={
         <EmptyState
           icon={ClipboardList}
-          title="No tasks assigned yet"
-          description="Assign a task to your active mentees to get started."
+          title="No tasks found"
+          description={
+            hasFilters
+              ? "No tasks match your current filters."
+              : "Assign a task to your active mentees to get started."
+          }
+          action={
+            hasFilters && onClearFilters
+              ? {
+                  label: "Clear filters",
+                  variant: "secondary",
+                  onClick: onClearFilters,
+                }
+              : undefined
+          }
         />
       }
       renderMobileCard={(task) => (

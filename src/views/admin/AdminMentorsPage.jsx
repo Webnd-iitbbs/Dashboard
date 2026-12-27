@@ -29,14 +29,20 @@ function AdminMentorsPage({ mentors = [] }) {
     setError("");
     setPendingUserId(mentor.id);
     try {
-      await setUserActiveAction({
+      const result = await setUserActiveAction({
         userId: mentor.id,
         isActive: true,
       });
+      if (!result?.ok) {
+        const msg = result?.error || "Failed to activate mentor.";
+        setError(msg);
+        toast.error(msg, "Error");
+        return;
+      }
       toast.success(`${mentor.name} activated`, "Status Updated");
       router.refresh();
-    } catch (err) {
-      const msg = err?.message || "Failed to activate mentor.";
+    } catch {
+      const msg = "Failed to activate mentor.";
       setError(msg);
       toast.error(msg, "Error");
     } finally {
@@ -50,21 +56,33 @@ function AdminMentorsPage({ mentors = [] }) {
     setError("");
     setPendingUserId(mentor.id);
     try {
-      if (type === "demote") {
-        await updateUserRoleAction({ userId: mentor.id, role: "MEMBER" });
-        toast.success(`${mentor.name} demoted to MEMBER`, "Role Updated");
-      } else if (type === "suspend") {
-        await setUserActiveAction({ userId: mentor.id, isActive: false });
-        toast.success(`${mentor.name} suspended`, "Status Updated");
+      const result =
+        type === "demote"
+          ? await updateUserRoleAction({ userId: mentor.id, role: "MEMBER" })
+          : await setUserActiveAction({ userId: mentor.id, isActive: false });
+      if (!result?.ok) {
+        const msg =
+          result?.error ||
+          (type === "demote"
+            ? "Failed to demote mentor."
+            : "Failed to suspend mentor.");
+        setError(msg);
+        toast.error(msg, "Error");
+        return;
       }
+      toast.success(
+        type === "demote"
+          ? `${mentor.name} demoted to MEMBER`
+          : `${mentor.name} suspended`,
+        type === "demote" ? "Role Updated" : "Status Updated"
+      );
       setConfirmAction(null);
       router.refresh();
-    } catch (err) {
+    } catch {
       const msg =
-        err?.message ||
-        (type === "demote"
+        type === "demote"
           ? "Failed to demote mentor."
-          : "Failed to suspend mentor.");
+          : "Failed to suspend mentor.";
       setError(msg);
       toast.error(msg, "Error");
     } finally {

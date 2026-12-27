@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { Eye, EyeOff, AlertCircle } from "lucide-react";
 import { loginUser } from "@/features/auth/actions/login";
@@ -32,12 +33,26 @@ function LogoMark({ size = 36 }) {
 }
 
 const PREVIEW_CARDS = [
-  { icon: "🏆", label: "UI Sprint", sub: "Competition live now", accent: true },
-  { icon: "⚡", label: "4,820 XP", sub: "+340 this week" },
-  { icon: "📈", label: "Rank #4", sub: "↑2 from last week" },
+  {
+    icon: "📋",
+    label: "Structured Tasks",
+    sub: "Clear deadlines and XP rewards",
+    accent: true,
+  },
+  {
+    icon: "🧭",
+    label: "1-on-1 Mentorship",
+    sub: "Submission reviews and feedback",
+  },
+  {
+    icon: "🏆",
+    label: "Society Leaderboard",
+    sub: "Track progress as you ship",
+  },
 ];
 
 export default function LoginForm() {
+  const router = useRouter();
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
@@ -48,9 +63,14 @@ export default function LoginForm() {
     setLoading(true);
     try {
       const formData = new FormData(e.currentTarget);
-      await loginUser(formData);
-    } catch (err) {
-      setError(err.message);
+      const result = await loginUser(formData);
+      if (!result?.ok) {
+        setError(result?.error || "Failed to sign in. Please try again.");
+        return;
+      }
+      router.replace("/dashboard");
+    } catch {
+      setError("Failed to sign in. Please try again.");
     } finally {
       setLoading(false);
     }

@@ -3,6 +3,7 @@ import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/prisma";
 import { getCurrentUser } from "@/features/auth/lib/auth";
 import { formatDateTimeIST, parseIstDateTime } from "@/lib/date";
+import { AppError } from "@/lib/errors";
 
 function revalidateTaskLoopPaths() {
   revalidatePath("/tasks");
@@ -19,15 +20,15 @@ function validateIntRange(value, { min, max, label }) {
     value === null ||
     (typeof value !== "number" && typeof value !== "string")
   ) {
-    throw new Error(`${label} is required`);
+    throw new AppError(`${label} is required`);
   }
   const str = String(value).trim();
   if (!/^\d+$/.test(str)) {
-    throw new Error(`${label} must be an integer between ${min} and ${max}`);
+    throw new AppError(`${label} must be an integer between ${min} and ${max}`);
   }
   const num = Number(str);
   if (!Number.isInteger(num) || num < min || num > max) {
-    throw new Error(`${label} must be an integer between ${min} and ${max}`);
+    throw new AppError(`${label} must be an integer between ${min} and ${max}`);
   }
   return num;
 }
@@ -36,15 +37,15 @@ export async function createTask(data) {
   const user = await getCurrentUser();
 
   if (!user) {
-    throw new Error("Unauthorized");
+    throw new AppError("Unauthorized");
   }
 
   if (user.role !== "MENTOR" && user.role !== "ADMIN") {
-    throw new Error("Access denied");
+    throw new AppError("Access denied");
   }
 
   if (!data || typeof data !== "object") {
-    throw new Error("Invalid task payload");
+    throw new AppError("Invalid task payload");
   }
 
   const title = typeof data.title === "string" ? data.title.trim() : "";
@@ -52,21 +53,21 @@ export async function createTask(data) {
     typeof data.description === "string" ? data.description.trim() : "";
 
   if (!title || title.length > 200) {
-    throw new Error("Valid task title is required (max 200 characters)");
+    throw new AppError("Valid task title is required (max 200 characters)");
   }
 
   if (!description || description.length > 5000) {
-    throw new Error("Valid task description is required (max 5000 characters)");
+    throw new AppError("Valid task description is required (max 5000 characters)");
   }
 
   let techStack = null;
   if (data.techStack !== undefined && data.techStack !== null) {
     if (typeof data.techStack !== "string") {
-      throw new Error("Invalid tech stack");
+      throw new AppError("Invalid tech stack");
     }
     const trimmedStack = data.techStack.trim();
     if (trimmedStack.length > 500) {
-      throw new Error("Tech stack is too long");
+      throw new AppError("Tech stack is too long");
     }
     techStack = trimmedStack || null;
   }
@@ -74,7 +75,7 @@ export async function createTask(data) {
   let referenceUrl = null;
   if (data.referenceUrl !== undefined && data.referenceUrl !== null) {
     if (typeof data.referenceUrl !== "string") {
-      throw new Error("Invalid reference URL");
+      throw new AppError("Invalid reference URL");
     }
     const trimmedUrl = data.referenceUrl.trim();
     if (trimmedUrl) {
@@ -82,10 +83,10 @@ export async function createTask(data) {
       try {
         parsedUrl = new URL(trimmedUrl);
       } catch {
-        throw new Error("Invalid reference URL");
+        throw new AppError("Invalid reference URL");
       }
       if (parsedUrl.protocol !== "http:" && parsedUrl.protocol !== "https:") {
-        throw new Error("Reference URL must use http or https");
+        throw new AppError("Reference URL must use http or https");
       }
       referenceUrl = parsedUrl.toString();
     }
@@ -93,10 +94,10 @@ export async function createTask(data) {
 
   const parsedDeadline = parseIstDateTime(data.deadline);
   if (!parsedDeadline) {
-    throw new Error("Valid deadline is required");
+    throw new AppError("Valid deadline is required");
   }
   if (parsedDeadline.getTime() <= Date.now()) {
-    throw new Error("Deadline must be in the future");
+    throw new AppError("Deadline must be in the future");
   }
 
   const xpReward = validateIntRange(data.xpReward, {
@@ -109,12 +110,12 @@ export async function createTask(data) {
     !Array.isArray(data.assignedStudents) ||
     data.assignedStudents.length === 0
   ) {
-    throw new Error("At least one student must be assigned");
+    throw new AppError("At least one student must be assigned");
   }
 
   const rawStudentIds = data.assignedStudents.map((id) => {
     if (typeof id !== "string" || !id.trim()) {
-      throw new Error("Invalid student ID");
+      throw new AppError("Invalid student ID");
     }
     return id.trim();
   });
@@ -135,7 +136,7 @@ export async function createTask(data) {
     });
 
     if (activeLinks.length !== studentIds.length) {
-      throw new Error("You can only assign tasks to your own active mentees");
+      throw new AppError("You can only assign tasks to your own active mentees");
     }
   } else {
     const validStudents = await prisma.user.findMany({
@@ -148,7 +149,7 @@ export async function createTask(data) {
     });
 
     if (validStudents.length !== studentIds.length) {
-      throw new Error("One or more assigned students are invalid");
+      throw new AppError("One or more assigned students are invalid");
     }
   }
 
@@ -194,15 +195,15 @@ export async function deleteTask(taskId) {
   const user = await getCurrentUser();
 
   if (!user) {
-    throw new Error("Unauthorized");
+    throw new AppError("Unauthorized");
   }
 
   if (user.role !== "MENTOR" && user.role !== "ADMIN") {
-    throw new Error("Access denied");
+    throw new AppError("Access denied");
   }
 
   if (typeof taskId !== "string" || !taskId.trim()) {
-    throw new Error("Invalid task ID");
+    throw new AppError("Invalid task ID");
   }
   const cleanTaskId = taskId.trim();
 
@@ -216,11 +217,11 @@ export async function deleteTask(taskId) {
     });
 
     if (!task) {
-      throw new Error("Task not found");
+      throw new AppError("Task not found");
     }
 
     if (task.creatorId !== user.id) {
-      throw new Error("Only the task creator can delete this task");
+      throw new AppError("Only the task creator can delete this task");
     }
 
     const submissionCount = await tx.taskSubmission.count({
@@ -232,7 +233,7 @@ export async function deleteTask(taskId) {
     });
 
     if (submissionCount > 0) {
-      throw new Error("Cannot delete a task that already has submissions");
+      throw new AppError("Cannot delete a task that already has submissions");
     }
 
     await tx.taskAssignment.deleteMany({
@@ -252,34 +253,34 @@ export async function submitAssignment(data) {
   const user = await getCurrentUser();
 
   if (!user) {
-    throw new Error("Unauthorized");
+    throw new AppError("Unauthorized");
   }
 
   if (user.role !== "MEMBER") {
-    throw new Error("Only members can submit tasks");
+    throw new AppError("Only members can submit tasks");
   }
 
   if (!data || typeof data !== "object") {
-    throw new Error("Invalid submission payload");
+    throw new AppError("Invalid submission payload");
   }
 
   const assignmentId =
     typeof data.assignmentId === "string" ? data.assignmentId.trim() : "";
   if (!assignmentId) {
-    throw new Error("Invalid assignment ID");
+    throw new AppError("Invalid assignment ID");
   }
 
   const rawGithub =
     typeof data.githubUrl === "string" ? data.githubUrl.trim() : "";
   if (!rawGithub) {
-    throw new Error("GitHub URL is required");
+    throw new AppError("GitHub URL is required");
   }
 
   let parsedGithub;
   try {
     parsedGithub = new URL(rawGithub);
   } catch {
-    throw new Error("Please enter a valid GitHub URL");
+    throw new AppError("Please enter a valid GitHub URL");
   }
   if (
     parsedGithub.protocol !== "https:" ||
@@ -287,14 +288,14 @@ export async function submitAssignment(data) {
       parsedGithub.hostname !== "www.github.com") ||
     parsedGithub.pathname.length <= 1
   ) {
-    throw new Error("GitHub URL must start with https://github.com/...");
+    throw new AppError("GitHub URL must start with https://github.com/...");
   }
   const githubUrl = parsedGithub.toString();
 
   let deployedLink = null;
   if (data.deployedLink !== undefined && data.deployedLink !== null) {
     if (typeof data.deployedLink !== "string") {
-      throw new Error("Invalid deployed link");
+      throw new AppError("Invalid deployed link");
     }
     const rawDeployed = data.deployedLink.trim();
     if (rawDeployed) {
@@ -302,10 +303,10 @@ export async function submitAssignment(data) {
       try {
         parsedDeployed = new URL(rawDeployed);
       } catch {
-        throw new Error("Please enter a valid deployed URL");
+        throw new AppError("Please enter a valid deployed URL");
       }
       if (parsedDeployed.protocol !== "https:") {
-        throw new Error("Deployed link must use https://");
+        throw new AppError("Deployed link must use https://");
       }
       deployedLink = parsedDeployed.toString();
     }
@@ -314,11 +315,11 @@ export async function submitAssignment(data) {
   let message = null;
   if (data.notes !== undefined && data.notes !== null) {
     if (typeof data.notes !== "string") {
-      throw new Error("Invalid notes");
+      throw new AppError("Invalid notes");
     }
     const trimmedNotes = data.notes.trim();
     if (trimmedNotes.length > 5000) {
-      throw new Error("Notes cannot exceed 5000 characters");
+      throw new AppError("Notes cannot exceed 5000 characters");
     }
     message = trimmedNotes || null;
   }
@@ -334,15 +335,15 @@ export async function submitAssignment(data) {
     });
 
     if (!assignment) {
-      throw new Error("Assignment not found");
+      throw new AppError("Assignment not found");
     }
 
     if (assignment.studentId !== user.id) {
-      throw new Error("You can only submit your own assignments");
+      throw new AppError("You can only submit your own assignments");
     }
 
     if (assignment.status !== "PENDING" && assignment.status !== "REJECTED") {
-      throw new Error(
+      throw new AppError(
         "Only pending or rejected assignments can be submitted"
       );
     }
@@ -362,7 +363,7 @@ export async function submitAssignment(data) {
     });
 
     if (updated.count !== 1) {
-      throw new Error("Assignment was already submitted");
+      throw new AppError("Assignment was already submitted");
     }
 
     await tx.taskSubmission.upsert({
@@ -393,43 +394,43 @@ export async function reviewSubmission(data) {
   const user = await getCurrentUser();
 
   if (!user) {
-    throw new Error("Unauthorized");
+    throw new AppError("Unauthorized");
   }
 
   if (user.role !== "MENTOR") {
-    throw new Error("Only mentors can review submissions");
+    throw new AppError("Only mentors can review submissions");
   }
 
   if (!data || typeof data !== "object") {
-    throw new Error("Invalid review payload");
+    throw new AppError("Invalid review payload");
   }
 
   const assignmentId =
     typeof data.assignmentId === "string" ? data.assignmentId.trim() : "";
   if (!assignmentId) {
-    throw new Error("Invalid assignment ID");
+    throw new AppError("Invalid assignment ID");
   }
 
   const decision =
     typeof data.decision === "string" ? data.decision.trim() : "";
   if (decision !== "APPROVE" && decision !== "REJECT") {
-    throw new Error("Invalid review decision");
+    throw new AppError("Invalid review decision");
   }
 
   let feedback = null;
   if (data.feedback !== undefined && data.feedback !== null) {
     if (typeof data.feedback !== "string") {
-      throw new Error("Invalid feedback");
+      throw new AppError("Invalid feedback");
     }
     const trimmedFeedback = data.feedback.trim();
     if (trimmedFeedback.length > 5000) {
-      throw new Error("Feedback cannot exceed 5000 characters");
+      throw new AppError("Feedback cannot exceed 5000 characters");
     }
     feedback = trimmedFeedback || null;
   }
 
   if (decision === "REJECT" && !feedback) {
-    throw new Error("Feedback is required when rejecting a submission");
+    throw new AppError("Feedback is required when rejecting a submission");
   }
 
   let score = null;
@@ -455,7 +456,6 @@ export async function reviewSubmission(data) {
         task: {
           select: {
             id: true,
-            creatorId: true,
             xpReward: true,
           },
         },
@@ -475,15 +475,11 @@ export async function reviewSubmission(data) {
     });
 
     if (!assignment || !assignment.submission) {
-      throw new Error("Submission not found");
-    }
-
-    if (assignment.task.creatorId !== user.id) {
-      throw new Error("You can only review submissions for tasks you created");
+      throw new AppError("Submission not found");
     }
 
     if (!assignment.student.isActive || assignment.student.role !== "MEMBER") {
-      throw new Error("Student account is not an active member");
+      throw new AppError("Student account is not an active member");
     }
 
     const activeLink = await tx.mentorStudent.findFirst({
@@ -496,7 +492,7 @@ export async function reviewSubmission(data) {
     });
 
     if (!activeLink) {
-      throw new Error(
+      throw new AppError(
         "You can only review submissions from your active mentees"
       );
     }
@@ -517,7 +513,7 @@ export async function reviewSubmission(data) {
     });
 
     if (updated.count !== 1) {
-      throw new Error("This submission has already been reviewed");
+      throw new AppError("This submission has already been reviewed");
     }
 
     await tx.taskSubmission.update({

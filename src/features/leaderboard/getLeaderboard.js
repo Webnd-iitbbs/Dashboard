@@ -5,6 +5,7 @@ export async function getLeaderboard() {
   const users = await prisma.user.findMany({
     where: {
       role: "MEMBER",
+      isActive: true,
     },
     select: {
       id: true,

@@ -22,13 +22,15 @@ function UserAvatar({ name, image }) {
   );
 }
 
-const LeaderboardTable = ({ users = [], active }) => {
+const LeaderboardTable = ({ users = [] }) => {
+  const showPodium = users.length >= 3;
+  const startRank = showPodium ? 4 : 1;
   const sortedUsers = [...users]
     .sort((a, b) => b.xp - a.xp)
-    .slice(3)
+    .slice(showPodium ? 3 : 0)
     .map((u, idx) => ({
       ...u,
-      rank: idx + 4,
+      rank: idx + startRank,
       progress:
         u.totalTasks > 0
           ? Math.round((u.tasksCompleted / u.totalTasks) * 100)
@@ -49,7 +51,7 @@ const LeaderboardTable = ({ users = [], active }) => {
     },
     {
       key: "name",
-      label: active === "mentors" ? "Mentor" : "Member",
+      label: "Member",
       render: (row) => (
         <div className="flex items-center gap-3">
           <UserAvatar name={row.name} image={row.image} />

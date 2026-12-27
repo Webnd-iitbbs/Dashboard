@@ -7,7 +7,13 @@ import Badge from "@/components/ui/Badge";
 import Button from "@/components/ui/Button";
 import EmptyState from "@/components/ui/EmptyState";
 
-const SubmissionsTable = ({ submissions = [], onView, onReview }) => {
+const SubmissionsTable = ({
+  submissions = [],
+  onView,
+  onReview,
+  hasFilters = false,
+  onClearFilters,
+}) => {
   const columns = [
     {
       key: "mentee",
@@ -75,8 +81,21 @@ const SubmissionsTable = ({ submissions = [], onView, onReview }) => {
       emptyState={
         <EmptyState
           icon={FileCheck}
-          title="No submissions yet"
-          description="Submissions from your active mentees will appear here for review."
+          title={hasFilters ? "No submissions found" : "No submissions yet"}
+          description={
+            hasFilters
+              ? "No submissions match your current filters."
+              : "Submissions from your active mentees will appear here for review."
+          }
+          action={
+            hasFilters && onClearFilters
+              ? {
+                  label: "Clear filters",
+                  variant: "secondary",
+                  onClick: onClearFilters,
+                }
+              : undefined
+          }
         />
       }
       renderMobileCard={(item) => (

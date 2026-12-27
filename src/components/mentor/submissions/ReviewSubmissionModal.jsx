@@ -43,12 +43,18 @@ const ReviewSubmissionModal = ({ open, setOpen, submission }) => {
 
     setLoading(true);
     try {
-      await reviewSubmissionAction({
+      const result = await reviewSubmissionAction({
         assignmentId: submission.assignmentId,
         decision,
         feedback,
         score: score.trim() === "" ? null : Number(score),
       });
+      if (!result?.ok) {
+        const msg = result?.error || "Failed to submit review.";
+        setError(msg);
+        toast.error(msg, "Review Error");
+        return;
+      }
       toast.success(
         decision === "APPROVE"
           ? `Approved submission (+${submission.xpReward} XP awarded)`
@@ -57,8 +63,8 @@ const ReviewSubmissionModal = ({ open, setOpen, submission }) => {
       );
       setOpen(false);
       router.refresh();
-    } catch (err) {
-      const msg = err?.message || "Failed to submit review.";
+    } catch {
+      const msg = "Failed to submit review.";
       setError(msg);
       toast.error(msg, "Review Error");
     } finally {

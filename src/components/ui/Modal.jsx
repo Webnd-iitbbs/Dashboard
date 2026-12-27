@@ -6,6 +6,8 @@ import { cn } from "@/lib/utils";
 
 const FOCUSABLE_SELECTOR =
   'a[href], button:not([disabled]), textarea:not([disabled]), input:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])';
+const BODY_FIELD_SELECTOR =
+  'input:not([disabled]):not([type="hidden"]), textarea:not([disabled]), select:not([disabled])';
 
 export default function Modal({
   open,
@@ -20,7 +22,15 @@ export default function Modal({
 }) {
   const titleId = useId();
   const dialogRef = useRef(null);
+  const bodyRef = useRef(null);
   const previousFocusRef = useRef(null);
+  const onCloseRef = useRef(onClose);
+  const closeDisabledRef = useRef(closeDisabled);
+
+  useEffect(() => {
+    onCloseRef.current = onClose;
+    closeDisabledRef.current = closeDisabled;
+  }, [onClose, closeDisabled]);
 
   useEffect(() => {
     if (!open) return;
@@ -28,10 +38,13 @@ export default function Modal({
     previousFocusRef.current = document.activeElement;
 
     const dialogEl = dialogRef.current;
-    if (dialogEl) {
-      const focusables = dialogEl.querySelectorAll(FOCUSABLE_SELECTOR);
-      if (focusables.length > 0) {
-        focusables[0].focus();
+    const firstField = bodyRef.current?.querySelector(BODY_FIELD_SELECTOR);
+    if (firstField) {
+      firstField.focus();
+    } else if (dialogEl) {
+      const firstFocusable = dialogEl.querySelector(FOCUSABLE_SELECTOR);
+      if (firstFocusable) {
+        firstFocusable.focus();
       } else {
         dialogEl.focus();
       }
@@ -39,9 +52,9 @@ export default function Modal({
 
     const handleKeyDown = (e) => {
       if (e.key === "Escape") {
-        if (!closeDisabled) {
+        if (!closeDisabledRef.current) {
           e.preventDefault();
-          onClose?.();
+          onCloseRef.current?.();
         }
         return;
       }
@@ -77,7 +90,7 @@ export default function Modal({
         previousFocusRef.current.focus();
       }
     };
-  }, [open, onClose, closeDisabled]);
+  }, [open]);
 
   if (!open) return null;
 
@@ -131,7 +144,9 @@ export default function Modal({
           </button>
         </div>
 
-        <div className="flex-1 overflow-y-auto p-6 wd-scroll">{children}</div>
+        <div ref={bodyRef} className="flex-1 overflow-y-auto p-6 wd-scroll">
+          {children}
+        </div>
 
         {actions && (
           <div className="sticky bottom-0 z-10 flex flex-wrap items-center justify-end gap-3 border-t border-[var(--wd-gray)] bg-[var(--wd-charcoal)] px-6 py-4">

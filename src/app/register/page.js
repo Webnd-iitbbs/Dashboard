@@ -33,9 +33,22 @@ function LogoMark({ size = 36 }) {
 }
 
 const PREVIEW_CARDS = [
-  { icon: "🏆", label: "UI Sprint", sub: "Competition live now", accent: true },
-  { icon: "⚡", label: "4,820 XP", sub: "+340 this week" },
-  { icon: "📈", label: "Rank #4", sub: "↑2 from last week" },
+  {
+    icon: "📋",
+    label: "Structured Tasks",
+    sub: "Clear deadlines and XP rewards",
+    accent: true,
+  },
+  {
+    icon: "🧭",
+    label: "1-on-1 Mentorship",
+    sub: "Submission reviews and feedback",
+  },
+  {
+    icon: "🏆",
+    label: "Society Leaderboard",
+    sub: "Track progress as you ship",
+  },
 ];
 
 export default function RegisterForm() {
@@ -50,10 +63,16 @@ export default function RegisterForm() {
     setLoading(true);
     try {
       const formData = new FormData(e.currentTarget);
-      await registerUser(formData);
+      const result = await registerUser(formData);
+      if (!result?.ok) {
+        setError(
+          result?.error || "Failed to create account. Please try again."
+        );
+        return;
+      }
       router.push("/login");
-    } catch (err) {
-      setError(err.message);
+    } catch {
+      setError("Failed to create account. Please try again.");
     } finally {
       setLoading(false);
     }

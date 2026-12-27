@@ -3,58 +3,55 @@
 import bcrypt from "bcryptjs";
 import { prisma } from "@/lib/prisma";
 import { getSession } from "@/features/auth/lib/session";
-import { redirect } from "next/navigation";
+import { AppError, handleAction } from "@/lib/errors";
 
 export async function loginUser(formData) {
-  const rawEmail = formData?.get("email");
-  const password = formData?.get("password");
+  return handleAction(async () => {
+    const rawEmail = formData?.get("email");
+    const password = formData?.get("password");
 
-  if (typeof rawEmail !== "string" || typeof password !== "string") {
-    throw new Error("Invalid credentials");
-  }
+    if (typeof rawEmail !== "string" || typeof password !== "string") {
+      throw new AppError("Invalid credentials");
+    }
 
-  const email = rawEmail.trim().toLowerCase();
+    const email = rawEmail.trim().toLowerCase();
 
-  if (!email || !password) {
-    throw new Error("Invalid credentials");
-  }
+    if (!email || !password) {
+      throw new AppError("Invalid credentials");
+    }
 
-  const user = await prisma.user.findFirst({
-    where: {
-      email: {
-        equals: email,
-        mode: "insensitive",
+    const user = await prisma.user.findFirst({
+      where: {
+        email: {
+          equals: email,
+          mode: "insensitive",
+        },
       },
-    },
-    select: {
-      id: true,
-      password: true,
-      role: true,
-      isActive: true,
-    },
-  });
+      select: {
+        id: true,
+        password: true,
+        role: true,
+        isActive: true,
+      },
+    });
 
-  if (!user || !user.password || !user.isActive) {
-    throw new Error("Invalid credentials");
-  }
+    if (!user || !user.password || !user.isActive) {
+      throw new AppError("Invalid credentials");
+    }
 
-  const validPassword = await bcrypt.compare(
-    password,
-    user.password
-  );
+    const validPassword = await bcrypt.compare(password, user.password);
 
-  if (!validPassword) {
-    throw new Error("Invalid credentials");
-  }
+    if (!validPassword) {
+      throw new AppError("Invalid credentials");
+    }
 
-  const session = await getSession();
+    const session = await getSession();
 
-  session.user = {
-    id: user.id,
-    role: user.role,
-  };
+    session.user = {
+      id: user.id,
+      role: user.role,
+    };
 
-  await session.save();
-
-  redirect("/dashboard");
+    await session.save();
+  }, "Failed to sign in. Please try again.");
 }
